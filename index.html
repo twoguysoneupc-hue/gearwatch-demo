@@ -1,0 +1,2921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GearWatch — Music Gear Wishlist &amp; Deal Alerts</title>
+  <meta name="description" content="Search music gear, wishlist items with before/after shipping prices, seller distance, condition rules, and customizable Hot Deal alerts." />
+  <meta property="og:title" content="GearWatch — Music Gear Wishlist & Hot-Deal Alerts" />
+  <meta property="og:description" content="Interactive prototype: track music gear by condition, price before & after shipping, distance from seller, and Hot Deal tiers." />
+  <meta property="og:type" content="website" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f6f7f9;
+      --card: #ffffff;
+      --border: #e1e5eb;
+      --card-border: #e1e5eb;
+      --foreground: #12161c;
+      --muted-foreground: #5c6573;
+      --placeholder: #8a93a2;
+      --primary: #0f766e;
+      --primary-foreground: #ffffff;
+      --secondary: #eef1f4;
+      --secondary-foreground: #12161c;
+      --link: #0f766e;
+      --success: #15803d;
+      --warning: #b45309;
+      --error: #b91c1c;
+      --chart-1: #0f766e;
+      --chart-2: #0369a1;
+      --chart-3: #b45309;
+      --chart-4: #475569;
+      --chart-5: #047857;
+      --chart-6: #be123c;
+      color-scheme: light;
+    }
+    html[data-theme="dark"] {
+      --background: #0f1115;
+      --card: #171b22;
+      --border: #262c36;
+      --card-border: #262c36;
+      --foreground: #f1f3f5;
+      --muted-foreground: #9aa3b2;
+      --placeholder: #6b7483;
+      --primary: #2dd4bf;
+      --primary-foreground: #062522;
+      --secondary: #202630;
+      --secondary-foreground: #f1f3f5;
+      --link: #2dd4bf;
+      --success: #4ade80;
+      --warning: #fbbf24;
+      --error: #f87171;
+      --chart-1: #2dd4bf;
+      --chart-2: #38bdf8;
+      --chart-3: #fbbf24;
+      --chart-4: #94a3b8;
+      --chart-5: #34d399;
+      --chart-6: #fb7185;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background-color: var(--background);
+      color: var(--foreground);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle surface elevation & focus tokens using injected semantic vars */
+    .surface-card {
+      background-color: var(--card);
+      border: 1px solid var(--card-border, var(--border));
+      border-radius: 12px;
+    }
+    .surface-inset {
+      background-color: color-mix(in srgb, var(--foreground) 4%, var(--card));
+      border: 1px solid var(--card-border, var(--border));
+      border-radius: 8px;
+    }
+    .control-input {
+      background-color: var(--background);
+      color: var(--foreground);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+    .control-input::placeholder { color: var(--placeholder, var(--muted-foreground)); }
+    .control-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 22%, transparent);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      border: 1px solid transparent;
+      border-radius: 8px;
+      transition: opacity 140ms ease, transform 80ms ease;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-primary:active { transform: translateY(1px); }
+
+    .btn-secondary {
+      background-color: var(--secondary, color-mix(in srgb, var(--foreground) 6%, var(--card)));
+      color: var(--secondary-foreground, var(--foreground));
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+    .btn-secondary:hover {
+      background-color: color-mix(in srgb, var(--foreground) 10%, var(--card));
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted-foreground);
+      border: 1px solid transparent;
+      border-radius: 8px;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+    .btn-ghost:hover {
+      background-color: color-mix(in srgb, var(--foreground) 7%, transparent);
+      color: var(--foreground);
+    }
+
+    .tab-btn {
+      position: relative;
+      color: var(--muted-foreground);
+      transition: color 140ms ease, background-color 140ms ease;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--foreground); }
+    .tab-btn.active {
+      color: var(--foreground);
+      font-weight: 600;
+    }
+    .tab-btn.active::after {
+      content: "";
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: -1px;
+      height: 2px;
+      border-radius: 999px;
+      background-color: var(--primary);
+    }
+
+    .gear-card {
+      transition: border-color 160ms ease, box-shadow 160ms ease, transform 140ms ease;
+    }
+    .gear-card:hover {
+      border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+      box-shadow: 0 6px 20px -10px color-mix(in srgb, var(--foreground) 18%, transparent);
+    }
+
+    /* Hot deal tier badges — adaptive across light & dark themes */
+    .tier-badge-S {
+      background-color: color-mix(in srgb, var(--error) 15%, transparent);
+      color: var(--error);
+      border: 1px solid color-mix(in srgb, var(--error) 35%, transparent);
+    }
+    .tier-badge-A {
+      background-color: color-mix(in srgb, var(--warning) 16%, transparent);
+      color: color-mix(in srgb, var(--warning) 85%, var(--foreground));
+      border: 1px solid color-mix(in srgb, var(--warning) 40%, transparent);
+    }
+    .tier-badge-B {
+      background-color: color-mix(in srgb, var(--success) 14%, transparent);
+      color: color-mix(in srgb, var(--success) 82%, var(--foreground));
+      border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
+    }
+    .tier-badge-C {
+      background-color: color-mix(in srgb, var(--link, var(--primary)) 12%, transparent);
+      color: var(--link, var(--primary));
+      border: 1px solid color-mix(in srgb, var(--link, var(--primary)) 30%, transparent);
+    }
+    .tier-badge-none {
+      background-color: color-mix(in srgb, var(--foreground) 6%, transparent);
+      color: var(--muted-foreground);
+      border: 1px solid var(--border);
+    }
+
+    /* Toggle switch */
+    .switch-track {
+      width: 36px;
+      height: 20px;
+      border-radius: 999px;
+      background-color: color-mix(in srgb, var(--foreground) 18%, transparent);
+      position: relative;
+      transition: background-color 160ms ease;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .switch-track.on { background-color: var(--primary); }
+    .switch-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background-color: var(--background);
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 160ms ease;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+    .switch-track.on .switch-thumb { transform: translateX(16px); }
+
+    /* Chip button */
+    .chip-btn {
+      border: 1px solid var(--border);
+      background-color: transparent;
+      color: var(--muted-foreground);
+      border-radius: 999px;
+      transition: all 130ms ease;
+      white-space: nowrap;
+    }
+    .chip-btn:hover {
+      color: var(--foreground);
+      border-color: color-mix(in srgb, var(--foreground) 30%, var(--border));
+    }
+    .chip-btn.active {
+      background-color: color-mix(in srgb, var(--primary) 13%, transparent);
+      color: var(--primary);
+      border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+      font-weight: 600;
+    }
+
+    /* Modal backdrop */
+    .modal-backdrop {
+      background-color: rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(3px);
+    }
+
+    /* Scrollbar hide helper for mobile tabs */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Toast entrance */
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-in { animation: slideUp 180ms ease-out forwards; }
+
+    input[type="range"] { accent-color: var(--primary); }
+    input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Sticky Top App Bar -->
+  <header class="sticky top-0 z-30 border-b border-[var(--border)]" style="background-color: color-mix(in srgb, var(--background) 92%, transparent); backdrop-filter: blur(10px);">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5">
+      <div class="flex items-center justify-between gap-2 py-2.5">
+        <!-- Brand -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background-color: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12h3l2-6 4 12 3-9 2 6 2-3h4"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base font-bold tracking-tight leading-tight truncate">GearWatch</h1>
+            <p class="text-xs text-[var(--muted-foreground)] hidden sm:block truncate">Music gear wishlist &amp; hot-deal alerts</p>
+          </div>
+        </div>
+
+        <!-- Global Controls -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button id="themeToggleBtn" type="button" class="btn-secondary p-1.5 text-xs flex items-center justify-center cursor-pointer" title="Toggle light/dark theme" aria-label="Toggle light/dark theme">
+            <span id="themeIcon" class="leading-none">☾</span>
+          </button>
+          <button id="locationBtn" type="button" class="btn-secondary px-2.5 py-1.5 text-xs font-medium flex items-center gap-1.5 cursor-pointer" title="Change your location to recalculate seller distances">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-[var(--primary)] shrink-0">
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+            <span id="locationLabel" class="truncate max-w-[110px] sm:max-w-[160px]">Nashville, TN</span>
+          </button>
+
+          <button id="simulateBtn" type="button" class="btn-primary px-2.5 sm:px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer" title="Inject new market listings and test watched alerts immediately">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
+            </svg>
+            <span class="hidden sm:inline">Simulate Drop</span>
+            <span class="sm:hidden">Drop</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav id="mainNav" class="flex items-center gap-1 overflow-x-auto no-scrollbar -mb-px" aria-label="Primary sections">
+        <button data-tab="discover" class="tab-btn active px-3 py-2 text-xs sm:text-sm cursor-pointer flex items-center gap-1.5">
+          <span>Discover</span>
+          <span id="navCountDiscover" class="text-xs px-1.5 py-0.5 rounded-full tabular-nums text-[var(--muted-foreground)]" style="background-color: color-mix(in srgb, var(--foreground) 7%, transparent);">0</span>
+        </button>
+        <button data-tab="wishlist" class="tab-btn px-3 py-2 text-xs sm:text-sm cursor-pointer flex items-center gap-1.5">
+          <span>Wishlist</span>
+          <span id="navCountWishlist" class="text-xs px-1.5 py-0.5 rounded-full tabular-nums text-[var(--muted-foreground)]" style="background-color: color-mix(in srgb, var(--foreground) 7%, transparent);">0</span>
+        </button>
+        <button data-tab="alerts" class="tab-btn px-3 py-2 text-xs sm:text-sm cursor-pointer flex items-center gap-1.5">
+          <span>Alerts</span>
+          <span id="navCountAlerts" class="text-xs px-1.5 py-0.5 rounded-full tabular-nums font-semibold" style="background-color: color-mix(in srgb, var(--error) 16%, transparent); color: var(--error);">0</span>
+        </button>
+        <button data-tab="tiers" class="tab-btn px-3 py-2 text-xs sm:text-sm cursor-pointer flex items-center gap-1.5">
+          <span>Deal Tiers</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-5 py-4 pb-16">
+    <!-- TAB: DISCOVER -->
+    <section id="tab-discover" class="space-y-4">
+      <!-- Search + Sort + Mobile Filter Toggle -->
+      <div class="flex flex-col sm:flex-row gap-2.5 sm:items-center">
+        <div class="relative flex-1 min-w-0">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] pointer-events-none">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input id="searchInput" type="search" placeholder="Search gear, brand, model, or city (e.g. Strat, Prophet, BigSky)..." class="control-input w-full pl-9 pr-3 py-2 text-sm" />
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="mobileFilterToggle" type="button" class="lg:hidden btn-secondary px-3 py-2 text-xs font-medium flex items-center gap-1.5 cursor-pointer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+            </svg>
+            <span>Filters</span>
+            <span id="activeFilterCount" class="hidden px-1.5 rounded-full text-xs font-semibold" style="background-color: var(--primary); color: var(--primary-foreground);">0</span>
+          </button>
+
+          <select id="sortSelect" aria-label="Sort listings" class="control-input px-2.5 py-2 text-xs sm:text-sm cursor-pointer">
+            <option value="deal">Best Deal First</option>
+            <option value="total_asc">Price: Total w/ Shipping ↑</option>
+            <option value="item_asc">Price: Before Shipping ↑</option>
+            <option value="distance_asc">Nearest Seller</option>
+            <option value="newest">Newest Listed</option>
+          </select>
+
+          <button id="saveSearchAsWatchBtn" type="button" class="btn-secondary px-2.5 sm:px-3 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap" title="Turn your current search &amp; filters into a watched wishlist item">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-[var(--primary)]">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+            </svg>
+            <span class="hidden sm:inline">Watch Search</span>
+            <span class="sm:hidden">Watch</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Category Strip -->
+      <div id="categoryChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+      <!-- Grid Layout: Filter Sidebar + Results -->
+      <div class="grid grid-cols-1 lg:grid-cols-[276px_minmax(0,1fr)] gap-4 items-start">
+        <!-- Filter Panel (sticky on desktop, collapsible on mobile) -->
+        <aside id="filterPanel" class="hidden lg:block surface-card p-4 space-y-4 lg:sticky lg:top-[106px]">
+          <div class="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+            <h2 class="text-sm font-semibold">Search Parameters</h2>
+            <button id="resetFiltersBtn" type="button" class="text-xs font-medium cursor-pointer hover:underline" style="color: var(--link, var(--primary));">Reset</button>
+          </div>
+
+          <!-- Price Mode Toggle: Before vs After Shipping -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Price Range</label>
+              <div class="inline-flex rounded-md p-0.5 border border-[var(--border)]" style="background-color: var(--background);" role="group" aria-label="Price calculation basis">
+                <button data-price-basis="total" class="price-basis-btn px-2 py-0.5 text-xs rounded cursor-pointer font-medium">w/ Ship</button>
+                <button data-price-basis="item" class="price-basis-btn px-2 py-0.5 text-xs rounded cursor-pointer font-medium">Pre-Ship</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="space-y-1">
+                <span class="text-xs text-[var(--muted-foreground)]">Min ($)</span>
+                <input id="filterMinPrice" type="number" min="0" step="10" placeholder="0" class="control-input w-full px-2.5 py-1.5 text-xs tabular-nums" />
+              </label>
+              <label class="space-y-1">
+                <span class="text-xs text-[var(--muted-foreground)]">Max ($)</span>
+                <input id="filterMaxPrice" type="number" min="0" step="10" placeholder="Any" class="control-input w-full px-2.5 py-1.5 text-xs tabular-nums" />
+              </label>
+            </div>
+            <p id="priceBasisHint" class="text-xs text-[var(--muted-foreground)]">Filtering by landed cost (item price + shipping).</p>
+          </div>
+
+          <!-- Distance from Seller -->
+          <div class="space-y-2 pt-3 border-t border-[var(--border)]">
+            <div class="flex items-center justify-between">
+              <label for="filterMaxDistance" class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Max Distance</label>
+              <span id="distanceReadout" class="text-xs font-semibold tabular-nums" style="color: var(--primary);">Any distance</span>
+            </div>
+            <input id="filterMaxDistance" type="range" min="0" max="6" step="1" value="6" class="w-full cursor-pointer" />
+            <div class="flex justify-between text-xs text-[var(--muted-foreground)] tabular-nums">
+              <span>15 mi</span>
+              <span>100</span>
+              <span>500</span>
+              <span>Any</span>
+            </div>
+            <label class="flex items-center gap-2 pt-1 cursor-pointer text-xs">
+              <input id="filterLocalOnly" type="checkbox" class="rounded" />
+              <span>Local pickup available only</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer text-xs">
+              <input id="filterFreeShip" type="checkbox" class="rounded" />
+              <span>Free shipping or local pickup</span>
+            </label>
+          </div>
+
+          <!-- Condition Multi-Select -->
+          <div class="space-y-2 pt-3 border-t border-[var(--border)]">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Condition</span>
+              <button id="selectAllCondBtn" type="button" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">All</button>
+            </div>
+            <div id="filterConditions" class="grid grid-cols-2 gap-1.5"></div>
+          </div>
+
+          <!-- Hot Deal Tier Filter -->
+          <div class="space-y-2 pt-3 border-t border-[var(--border)]">
+            <span class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Minimum Deal Tier</span>
+            <select id="filterMinTier" class="control-input w-full px-2.5 py-1.5 text-xs cursor-pointer">
+              <option value="ALL">All Listings (incl. Market Price)</option>
+              <option value="C">C-Tier+ · Any Good Match</option>
+              <option value="B">B-Tier+ · Fair Deal</option>
+              <option value="A">A-Tier+ · Hot Deal</option>
+              <option value="S">S-Tier · Grail Alert Only</option>
+            </select>
+          </div>
+        </aside>
+
+        <!-- Listings Column -->
+        <div class="space-y-3 min-w-0">
+          <!-- Compact summary line -->
+          <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
+            <p id="resultsSummary" class="text-xs text-[var(--muted-foreground)] tabular-nums"></p>
+            <div id="activeFilterPills" class="flex flex-wrap items-center gap-1.5"></div>
+          </div>
+
+          <!-- Cards Grid -->
+          <div id="listingsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+
+          <!-- Empty State -->
+          <div id="listingsEmpty" class="hidden surface-card p-8 text-center space-y-3">
+            <p class="text-sm font-semibold">No current listings match your filters</p>
+            <p class="text-xs text-[var(--muted-foreground)] max-w-md mx-auto">Try widening your distance or price range — or save this exact search to your Wishlist to get alerted the moment one drops.</p>
+            <div class="flex items-center justify-center gap-2 pt-1">
+              <button id="emptyResetBtn" type="button" class="btn-secondary px-3 py-1.5 text-xs font-medium cursor-pointer">Reset Filters</button>
+              <button id="emptyWatchBtn" type="button" class="btn-primary px-3 py-1.5 text-xs font-semibold cursor-pointer">Save &amp; Watch This Search</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: WISHLIST -->
+    <section id="tab-wishlist" class="hidden space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold tracking-tight">Your Wishlist &amp; Watched Rules</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Toggle watching on any item, tune pre/post-shipping caps, seller radius, condition, and Hot Deal tier alerts.</p>
+        </div>
+        <button id="newCustomWishBtn" type="button" class="btn-primary px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          <span>Add Gear Watch</span>
+        </button>
+      </div>
+
+      <!-- Compact Summary Stats -->
+      <div id="wishlistStats" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+
+      <!-- Wishlist Items List -->
+      <div id="wishlistList" class="space-y-3"></div>
+
+      <div id="wishlistEmpty" class="hidden surface-card p-8 text-center space-y-3">
+        <p class="text-sm font-semibold">Your wishlist is empty</p>
+        <p class="text-xs text-[var(--muted-foreground)]">Add gear from Discover or create a custom watch rule to start getting price, distance, and condition alerts.</p>
+        <button id="emptyAddWishBtn" type="button" class="btn-primary px-3.5 py-2 text-xs font-semibold cursor-pointer">Add First Gear Watch</button>
+      </div>
+    </section>
+
+    <!-- TAB: ALERTS -->
+    <section id="tab-alerts" class="hidden space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold tracking-tight">Alerts &amp; Deal Notifications</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Triggered whenever a listing satisfies a watched wishlist item’s condition, shipping-adjusted price, distance, and minimum deal tier.</p>
+        </div>
+        <div class="flex items-center gap-2 self-start sm:self-auto">
+          <button id="markAllReadBtn" type="button" class="btn-secondary px-3 py-1.5 text-xs font-medium cursor-pointer">Mark All Read</button>
+          <button id="recheckAlertsBtn" type="button" class="btn-secondary px-3 py-1.5 text-xs font-medium cursor-pointer">Scan Market Now</button>
+        </div>
+      </div>
+
+      <!-- Alert Filter Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+        <div id="alertTierFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+        <label class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] cursor-pointer shrink-0">
+          <input id="alertsUnreadOnly" type="checkbox" />
+          <span>Unread only</span>
+        </label>
+      </div>
+
+      <div id="alertsList" class="space-y-2.5"></div>
+
+      <div id="alertsEmpty" class="hidden surface-card p-8 text-center space-y-2.5">
+        <p class="text-sm font-semibold">No alerts match this view</p>
+        <p class="text-xs text-[var(--muted-foreground)]">Try clearing filters or click <span class="font-semibold text-[var(--foreground)]">Simulate Drop</span> in the header to test real-time deal alerts.</p>
+      </div>
+    </section>
+
+    <!-- TAB: DEAL TIERS -->
+    <section id="tab-tiers" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold tracking-tight">Hot Deal Tier Configuration</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Customize the discount thresholds (vs. typical used market price) that classify every listing and route your alerts.</p>
+        </div>
+        <button id="resetDemoBtn" type="button" class="btn-secondary px-3 py-1.5 text-xs font-medium cursor-pointer self-start sm:self-auto">Reset Demo Data</button>
+      </div>
+
+      <div id="tiersGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+
+      <!-- Prototype Delivery Preferences -->
+      <div class="surface-card p-4 sm:p-5 space-y-4">
+        <div>
+          <h3 class="text-sm font-semibold">Alert Delivery Channels (Prototype Preferences)</h3>
+          <p class="text-xs text-[var(--muted-foreground)]">Choose how each Hot Deal tier would notify you once wired to push, email, or SMS backends.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-3 font-semibold">Tier</th>
+                <th class="py-2 px-3 font-semibold">In-App Inbox</th>
+                <th class="py-2 px-3 font-semibold">Instant Push</th>
+                <th class="py-2 px-3 font-semibold">Email Digest</th>
+                <th class="py-2 px-3 font-semibold">SMS Text</th>
+              </tr>
+            </thead>
+            <tbody id="deliveryMatrixBody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: Wishlist Add / Edit Rule -->
+  <div id="wishModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="wishModalTitle">
+    <div class="surface-card w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-4 sm:p-5 space-y-4" style="background-color: var(--card);">
+      <div class="flex items-start justify-between gap-2 pb-2 border-b border-[var(--border)]">
+        <div>
+          <h2 id="wishModalTitle" class="text-base font-bold">Add to Wishlist &amp; Watch</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Set exact condition, pre/post-shipping price, distance, and Hot Deal tier.</p>
+        </div>
+        <button id="closeWishModal" type="button" class="btn-ghost p-1.5 cursor-pointer" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="wishForm" class="space-y-3.5">
+        <input type="hidden" id="wishEditId" />
+        <input type="hidden" id="wishProductId" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-[1fr_130px] gap-2.5">
+          <label class="space-y-1">
+            <span class="text-xs font-semibold">Gear Name / Search Query *</span>
+            <input id="wishTitle" type="text" required placeholder="e.g. Roland Juno-106 or Strymon BigSky" class="control-input w-full px-3 py-2 text-sm" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-xs font-semibold">Category</span>
+            <select id="wishCategory" class="control-input w-full px-2.5 py-2 text-sm cursor-pointer">
+              <option value="Guitars">Guitars</option>
+              <option value="Synths">Synths</option>
+              <option value="Pedals">Pedals</option>
+              <option value="Amps">Amps</option>
+              <option value="Studio">Studio</option>
+              <option value="Drums">Drums</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- Dual Pre/Post-Shipping Price Controls -->
+        <div class="surface-inset p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold">Price Limits (Before &amp; After Shipping)</span>
+            <span class="text-xs text-[var(--muted-foreground)]">Leave blank for no cap</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <label class="space-y-1">
+              <span class="text-xs text-[var(--muted-foreground)]">Min Item ($)</span>
+              <input id="wishMinItem" type="number" min="0" step="5" placeholder="0" class="control-input w-full px-2.5 py-1.5 text-xs tabular-nums" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-xs text-[var(--muted-foreground)]">Max Pre-Ship ($)</span>
+              <input id="wishMaxItem" type="number" min="0" step="5" placeholder="Any" class="control-input w-full px-2.5 py-1.5 text-xs tabular-nums" />
+            </label>
+            <label class="space-y-1 col-span-2 sm:col-span-1">
+              <span class="text-xs text-[var(--muted-foreground)]">Max w/ Ship ($)</span>
+              <input id="wishMaxTotal" type="number" min="0" step="5" placeholder="Any" class="control-input w-full px-2.5 py-1.5 text-xs tabular-nums" />
+            </label>
+          </div>
+          <label class="flex items-center gap-2 text-xs cursor-pointer">
+            <input id="wishFreeShipOnly" type="checkbox" />
+            <span>Require free shipping or local pickup only</span>
+          </label>
+        </div>
+
+        <!-- Seller Distance -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="space-y-1">
+            <span class="text-xs font-semibold">Max Distance from Seller</span>
+            <select id="wishMaxDistance" class="control-input w-full px-2.5 py-2 text-xs cursor-pointer">
+              <option value="25">Within 25 miles (local)</option>
+              <option value="50">Within 50 miles</option>
+              <option value="100">Within 100 miles</option>
+              <option value="250">Within 250 miles</option>
+              <option value="500">Within 500 miles</option>
+              <option value="1000">Within 1,000 miles</option>
+              <option value="99999">Any distance (Nationwide)</option>
+            </select>
+          </label>
+          <label class="space-y-1 flex flex-col justify-end">
+            <span class="flex items-center gap-2 text-xs cursor-pointer pb-2">
+              <input id="wishLocalPickupOnly" type="checkbox" />
+              <span>Local pickup listings only</span>
+            </span>
+          </label>
+        </div>
+
+        <!-- Conditions -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold">Accepted Conditions</span>
+            <span class="text-xs text-[var(--muted-foreground)]">Select one or more</span>
+          </div>
+          <div id="wishCondCheckboxes" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Hot Deal Tier Assignment + Watch Toggle -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[var(--border)]">
+          <label class="space-y-1">
+            <span class="text-xs font-semibold">Alert Hot Deal Tier</span>
+            <select id="wishDealTier" class="control-input w-full px-2.5 py-2 text-xs cursor-pointer">
+              <option value="S">S-Tier · Grail Alert Only (Steals)</option>
+              <option value="A">A-Tier+ · Hot Deals &amp; Better</option>
+              <option value="B">B-Tier+ · Fair Deals &amp; Better</option>
+              <option value="C">C-Tier+ · Any Matching Listing</option>
+            </select>
+          </label>
+          <label class="space-y-1">
+            <span class="text-xs font-semibold">Personal "Steal" Target ($)</span>
+            <input id="wishGrailPrice" type="number" min="0" step="5" placeholder="Auto (uses tier %)" class="control-input w-full px-2.5 py-2 text-xs tabular-nums" />
+          </label>
+        </div>
+
+        <label class="flex items-center justify-between gap-3 p-3 surface-inset cursor-pointer">
+          <div>
+            <p class="text-xs font-semibold">Watch this item for alerts</p>
+            <p class="text-xs text-[var(--muted-foreground)]">Notify immediately when listings match your rules</p>
+          </div>
+          <input id="wishWatched" type="checkbox" checked class="w-4 h-4" />
+        </label>
+
+        <!-- Live Match Preview -->
+        <div id="wishLivePreview" class="text-xs px-3 py-2 rounded-lg border border-[var(--border)] flex items-center justify-between gap-2 tabular-nums"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" id="cancelWishModal" class="btn-secondary px-3.5 py-2 text-xs font-medium cursor-pointer">Cancel</button>
+          <button type="submit" class="btn-primary px-4 py-2 text-xs font-semibold cursor-pointer">Save Wishlist Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Listing Detail -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="surface-card w-full sm:max-w-xl max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-4 sm:p-5 space-y-4" style="background-color: var(--card);">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div id="detailBadges" class="flex flex-wrap items-center gap-1.5 mb-1.5"></div>
+          <h2 id="detailModalTitle" class="text-base sm:text-lg font-bold leading-snug"></h2>
+          <p id="detailSubtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+        </div>
+        <button id="closeDetailModal" type="button" class="btn-ghost p-1.5 shrink-0 cursor-pointer" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="detailBody" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: User Location Picker -->
+  <div id="locationModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="locModalTitle">
+    <div class="surface-card w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-4 sm:p-5 space-y-4" style="background-color: var(--card);">
+      <div class="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+        <h2 id="locModalTitle" class="text-base font-bold">Your Location</h2>
+        <button id="closeLocationModal" type="button" class="btn-ghost p-1.5 cursor-pointer" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <p class="text-xs text-[var(--muted-foreground)]">Seller distances are recalculated immediately using Haversine mileage, and your watched wishlist alerts re-scan automatically.</p>
+      <div id="locationPresets" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastStack" class="fixed bottom-4 right-3 left-3 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'gearwatch_state_v1';
+
+      const CONDITIONS = ['New', 'Mint', 'B-Stock', 'Excellent', 'Very Good', 'Good', 'Fair'];
+      const CATEGORIES = ['All', 'Guitars', 'Synths', 'Pedals', 'Amps', 'Studio', 'Drums'];
+      const DISTANCE_STEPS = [15, 25, 50, 100, 250, 500, 99999]; // index 6 = Any
+
+      const LOCATIONS = [
+        { id: 'nashville', label: 'Nashville, TN', lat: 36.1627, lng: -86.7816 },
+        { id: 'austin', label: 'Austin, TX', lat: 30.2672, lng: -97.7431 },
+        { id: 'los_angeles', label: 'Los Angeles, CA', lat: 34.0522, lng: -118.2437 },
+        { id: 'chicago', label: 'Chicago, IL', lat: 41.8781, lng: -87.6298 },
+        { id: 'brooklyn', label: 'Brooklyn, NY', lat: 40.6782, lng: -73.9442 },
+        { id: 'portland', label: 'Portland, OR', lat: 45.5152, lng: -122.6784 },
+        { id: 'atlanta', label: 'Atlanta, GA', lat: 33.7490, lng: -84.3880 },
+        { id: 'denver', label: 'Denver, CO', lat: 39.7392, lng: -104.9903 }
+      ];
+
+      const DEFAULT_TIERS = {
+        S: {
+          code: 'S',
+          name: 'Grail Alert',
+          minDiscount: 22,
+          description: 'Rare steals well below market value — or hits your personal steal target.',
+          channels: { inApp: true, push: true, email: true, sms: true }
+        },
+        A: {
+          code: 'A',
+          name: 'Hot Deal',
+          minDiscount: 14,
+          description: 'Strong deals meaningfully below typical sold prices.',
+          channels: { inApp: true, push: true, email: true, sms: false }
+        },
+        B: {
+          code: 'B',
+          name: 'Fair Deal',
+          minDiscount: 6,
+          description: 'Solid below-market offers worth checking before they sell.',
+          channels: { inApp: true, push: false, email: true, sms: false }
+        },
+        C: {
+          code: 'C',
+          name: 'Any Match',
+          minDiscount: -999,
+          description: 'Every listing matching your price, condition, and distance rules.',
+          channels: { inApp: true, push: false, email: false, sms: false }
+        }
+      };
+
+      const TIER_ORDER = { S: 4, A: 3, B: 2, C: 1, NONE: 0 };
+
+      const INITIAL_LISTINGS = [
+        {
+          id: 'lst-101',
+          productId: 'prod-strat',
+          title: 'Fender Player II Stratocaster',
+          variant: '3-Color Sunburst · Maple Neck',
+          brand: 'Fender',
+          category: 'Guitars',
+          year: 2024,
+          condition: 'Mint',
+          price: 525,
+          shipping: 0,
+          shippingType: 'free',
+          city: 'Nashville', state: 'TN', lat: 36.13, lng: -86.79,
+          seller: 'Eastside String Co.', rating: 4.9, sellerType: 'Local Shop',
+          platform: 'Reverb',
+          marketAvg: 680,
+          hoursAgo: 2,
+          notes: 'Floor demo unit, virtually unplayed. Includes gig bag and fresh 10-46 setup.'
+        },
+        {
+          id: 'lst-102',
+          productId: 'prod-strat',
+          title: 'Fender Player II Stratocaster',
+          variant: 'Hialeah Yellow · Rosewood',
+          brand: 'Fender',
+          category: 'Guitars',
+          year: 2024,
+          condition: 'Excellent',
+          price: 590,
+          shipping: 55,
+          shippingType: 'flat',
+          city: 'Louisville', state: 'KY', lat: 38.2527, lng: -85.7585,
+          seller: 'Bluegrass Tone', rating: 4.8, sellerType: 'Verified Seller',
+          platform: 'Sweetwater Gear Exchange',
+          marketAvg: 680,
+          hoursAgo: 18,
+          notes: 'Home studio use only, faint pickguard swirl. Double-boxed insured ground.'
+        },
+        {
+          id: 'lst-103',
+          productId: 'prod-strat',
+          title: 'Fender Player II Stratocaster',
+          variant: 'Polar White · Maple',
+          brand: 'Fender',
+          category: 'Guitars',
+          year: 2023,
+          condition: 'Very Good',
+          price: 495,
+          shipping: 0,
+          shippingType: 'local_only',
+          city: 'Murfreesboro', state: 'TN', lat: 35.8456, lng: -86.3903,
+          seller: 'Marcus K.', rating: 5.0, sellerType: 'Private Seller',
+          platform: 'Craigslist',
+          marketAvg: 680,
+          hoursAgo: 6,
+          notes: 'Great neck, no fret wear. Cash/Venmo local pickup near town square.'
+        },
+        {
+          id: 'lst-104',
+          productId: 'prod-lespaul',
+          title: "Gibson Les Paul Standard '50s",
+          variant: 'Heritage Cherry Sunburst',
+          brand: 'Gibson',
+          category: 'Guitars',
+          year: 2022,
+          condition: 'Excellent',
+          price: 1790,
+          shipping: 95,
+          shippingType: 'flat',
+          city: 'Atlanta', state: 'GA', lat: 33.749, lng: -84.388,
+          seller: 'Peachtree Guitars', rating: 4.9, sellerType: 'Local Shop',
+          platform: 'Reverb',
+          marketAvg: 2150,
+          hoursAgo: 11,
+          notes: '8.9 lbs, BurstBucker 1 & 2 pickups. Original Gibson hardshell case & case candy.'
+        },
+        {
+          id: 'lst-105',
+          productId: 'prod-lespaul',
+          title: "Gibson Les Paul Standard '50s",
+          variant: 'Tobacco Burst',
+          brand: 'Gibson',
+          category: 'Guitars',
+          year: 2021,
+          condition: 'Good',
+          price: 1620,
+          shipping: 85,
+          shippingType: 'flat',
+          city: 'Los Angeles', state: 'CA', lat: 34.0522, lng: -118.2437,
+          seller: 'Sunset Backline', rating: 4.7, sellerType: 'Verified Seller',
+          platform: 'Guitar Center Used',
+          marketAvg: 2150,
+          hoursAgo: 35,
+          notes: 'Belt buckle wear on back, tiny ding near lower bout. Plays super low.'
+        },
+        {
+          id: 'lst-106',
+          productId: 'prod-minilogue',
+          title: 'Korg Minilogue XD',
+          variant: '4-Voice Hybrid Analog Synth',
+          brand: 'Korg',
+          category: 'Synths',
+          year: 2023,
+          condition: 'Excellent',
+          price: 385,
+          shipping: 25,
+          shippingType: 'flat',
+          city: 'Chattanooga', state: 'TN', lat: 35.0456, lng: -85.3097,
+          seller: 'SignalPath Audio', rating: 5.0, sellerType: 'Verified Seller',
+          platform: 'Reverb',
+          marketAvg: 495,
+          hoursAgo: 4,
+          notes: 'Clean wood rear panel, original box + PSU. Zero sticky encoders.'
+        },
+        {
+          id: 'lst-107',
+          productId: 'prod-minilogue',
+          title: 'Korg Minilogue XD',
+          variant: 'Module (Desktop)',
+          brand: 'Korg',
+          category: 'Synths',
+          year: 2022,
+          condition: 'Very Good',
+          price: 430,
+          shipping: 0,
+          shippingType: 'free',
+          city: 'Chicago', state: 'IL', lat: 41.8781, lng: -87.6298,
+          seller: 'Lakefront Synth Lab', rating: 4.9, sellerType: 'Local Shop',
+          platform: 'eBay',
+          marketAvg: 495,
+          hoursAgo: 28,
+          notes: 'Desktop version, lightly racked in smoke-free studio. Firmware 2.10.'
+        },
+        {
+          id: 'lst-108',
+          productId: 'prod-juno106',
+          title: 'Roland Juno-106',
+          variant: 'Vintage 6-Voice Analog Synth',
+          brand: 'Roland',
+          category: 'Synths',
+          year: 1984,
+          condition: 'Very Good',
+          price: 1850,
+          shipping: 110,
+          shippingType: 'flat',
+          city: 'Brooklyn', state: 'NY', lat: 40.6782, lng: -73.9442,
+          seller: 'Bed-Stuy Analog', rating: 4.9, sellerType: 'Local Shop',
+          platform: 'Reverb',
+          marketAvg: 1650,
+          hoursAgo: 9,
+          notes: 'All 6 voice chips serviced & replaced (Analog Renaissance). Crisp chorus.'
+        },
+        {
+          id: 'lst-109',
+          productId: 'prod-prophet6',
+          title: 'Sequential Prophet-6',
+          variant: '6-Voice Polyphonic Synth',
+          brand: 'Sequential',
+          category: 'Synths',
+          year: 2021,
+          condition: 'Mint',
+          price: 2150,
+          shipping: 75,
+          shippingType: 'flat',
+          city: 'Austin', state: 'TX', lat: 30.2672, lng: -97.7431,
+          seller: 'South Congress Keys', rating: 5.0, sellerType: 'Verified Seller',
+          platform: 'Sweetwater Gear Exchange',
+          marketAvg: 2650,
+          hoursAgo: 5,
+          notes: 'Includes Decksaver cover and original road-ready shipping carton.'
+        },
+        {
+          id: 'lst-110',
+          productId: 'prod-bigsky',
+          title: 'Strymon BigSky Reverb',
+          variant: 'Multidimensional Reverberator',
+          brand: 'Strymon',
+          category: 'Pedals',
+          year: 2022,
+          condition: 'Excellent',
+          price: 265,
+          shipping: 15,
+          shippingType: 'flat',
+          city: 'Franklin', state: 'TN', lat: 35.9251, lng: -86.8689,
+          seller: 'Cumberland Pedalboard', rating: 4.9, sellerType: 'Private Seller',
+          platform: 'Reverb',
+          marketAvg: 360,
+          hoursAgo: 1,
+          notes: 'Dual-lock neatly on bottom, factory box & power supply included.'
+        },
+        {
+          id: 'lst-111',
+          productId: 'prod-bigsky',
+          title: 'Strymon BigSky Reverb',
+          variant: 'Multidimensional Reverberator',
+          brand: 'Strymon',
+          category: 'Pedals',
+          year: 2023,
+          condition: 'Mint',
+          price: 315,
+          shipping: 0,
+          shippingType: 'free',
+          city: 'Portland', state: 'OR', lat: 45.5152, lng: -122.6784,
+          seller: 'Willamette FX', rating: 4.9, sellerType: 'Local Shop',
+          platform: 'Reverb',
+          marketAvg: 360,
+          hoursAgo: 14,
+          notes: 'No velcro, barely touched. Ships same business day with tracking.'
+        },
+        {
+          id: 'lst-112',
+          productId: 'prod-bigsky',
+          title: 'Strymon BigSky Reverb',
+          variant: 'Multidimensional Reverberator',
+          brand: 'Strymon',
+          category: 'Pedals',
+          year: 2019,
+          condition: 'Good',
+          price: 255,
+          shipping: 22,
+          shippingType: 'flat',
+          city: 'Denver', state: 'CO', lat: 39.7392, lng: -104.9903,
+          seller: 'MileHigh Stomp', rating: 4.6, sellerType: 'Private Seller',
+          platform: 'eBay',
+          marketAvg: 360,
+          hoursAgo: 42,
+          notes: 'Minor edge scuffs from gigging, 100% functional, pedal only.'
+        },
+        {
+          id: 'lst-113',
+          productId: 'prod-mood',
+          title: 'Chase Bliss MOOD MKII',
+          variant: 'Microlooper / Granular Reverb',
+          brand: 'Chase Bliss',
+          category: 'Pedals',
+          year: 2024,
+          condition: 'Mint',
+          price: 279,
+          shipping: 12,
+          shippingType: 'flat',
+          city: 'Chicago', state: 'IL', lat: 41.8781, lng: -87.6298,
+          seller: 'Midwest Modular', rating: 5.0, sellerType: 'Local Shop',
+          platform: 'Reverb',
+          marketAvg: 315,
+          hoursAgo: 7,
+          notes: 'Wood box, manual, pins, zero velcro. Stereo firmware loaded.'
+        },
+        {
+          id: 'lst-114',
+          productId: 'prod-hm2w',
+          title: 'Boss HM-2W Waza Craft',
+          variant: 'Heavy Metal Distortion',
+          brand: 'Boss',
+          category: 'Pedals',
+          year: 2023,
+          condition: 'B-Stock',
+          price: 99,
+          shipping: 10,
+          shippingType: 'flat',
+          city: 'Memphis', state: 'TN', lat: 35.1495, lng: -90.049,
+          seller: 'Bluff City Gear', rating: 4.8, sellerType: 'Local Shop',
+          platform: 'Sweetwater Gear Exchange',
+          marketAvg: 135,
+          hoursAgo: 19,
+          notes: 'Open box return, tiny cosmetic mark on battery screw. Full warranty.'
+        },
+        {
+          id: 'lst-115',
+          productId: 'prod-princeton',
+          title: "Fender '65 Princeton Reverb",
+          variant: '12W 1x10" Tube Combo · Black',
+          brand: 'Fender',
+          category: 'Amps',
+          year: 2020,
+          condition: 'Excellent',
+          price: 890,
+          shipping: 0,
+          shippingType: 'local_only',
+          city: 'Nashville', state: 'TN', lat: 36.185, lng: -86.74,
+          seller: 'Devon R.', rating: 5.0, sellerType: 'Private Seller',
+          platform: 'Local Classifieds',
+          marketAvg: 1080,
+          hoursAgo: 3,
+          notes: 'Jensen C10R speaker, footswitch & slip cover included. Local pickup only.'
+        },
+        {
+          id: 'lst-116',
+          productId: 'prod-princeton',
+          title: "Fender '65 Princeton Reverb",
+          variant: '12W 1x10" Tube Combo · Bordeaux',
+          brand: 'Fender',
+          category: 'Amps',
+          year: 2022,
+          condition: 'Mint',
+          price: 995,
+          shipping: 85,
+          shippingType: 'flat',
+          city: 'Austin', state: 'TX', lat: 30.2672, lng: -97.7431,
+          seller: 'Lonestar Tube Co.', rating: 4.9, sellerType: 'Verified Seller',
+          platform: 'Reverb',
+          marketAvg: 1080,
+          hoursAgo: 16,
+          notes: 'Limited edition Bordeaux Reserve finish. Original tubes, whisper quiet.'
+        },
+        {
+          id: 'lst-117',
+          productId: 'prod-jc40',
+          title: 'Roland JC-40 Jazz Chorus',
+          variant: '40W 2x10" Stereo Solid-State',
+          brand: 'Roland',
+          category: 'Amps',
+          year: 2023,
+          condition: 'Very Good',
+          price: 445,
+          shipping: 50,
+          shippingType: 'flat',
+          city: 'Knoxville', state: 'TN', lat: 35.9606, lng: -83.9207,
+          seller: 'Smoky Mtn Backline', rating: 4.8, sellerType: 'Local Shop',
+          platform: 'Guitar Center Used',
+          marketAvg: 540,
+          hoursAgo: 24,
+          notes: 'Lush stereo chorus, takes pedals like a dream. Slight dust on grill.'
+        },
+        {
+          id: 'lst-118',
+          productId: 'prod-sm7b',
+          title: 'Shure SM7B Dynamic Mic',
+          variant: 'Vocal Dynamic Microphone',
+          brand: 'Shure',
+          category: 'Studio',
+          year: 2023,
+          condition: 'Excellent',
+          price: 270,
+          shipping: 0,
+          shippingType: 'free',
+          city: 'Atlanta', state: 'GA', lat: 33.749, lng: -84.388,
+          seller: 'Decatur Broadcast', rating: 4.9, sellerType: 'Verified Seller',
+          platform: 'Reverb',
+          marketAvg: 335,
+          hoursAgo: 8,
+          notes: 'Authentic serial verified. Includes both windscreens and switch plate.'
+        },
+        {
+          id: 'lst-119',
+          productId: 'prod-sm7b',
+          title: 'Shure SM7B Dynamic Mic',
+          variant: 'Vocal Dynamic Microphone',
+          brand: 'Shure',
+          category: 'Studio',
+          year: 2024,
+          condition: 'New',
+          price: 359,
+          shipping: 0,
+          shippingType: 'free',
+          city: 'Brooklyn', state: 'NY', lat: 40.6782, lng: -73.9442,
+          seller: 'Gowanus Pro Audio', rating: 5.0, sellerType: 'Local Shop',
+          platform: 'eBay',
+          marketAvg: 335,
+          hoursAgo: 31,
+          notes: 'Factory sealed authorized dealer stock with full manufacturer warranty.'
+        },
+        {
+          id: 'lst-120',
+          productId: 'prod-apollo',
+          title: 'Universal Audio Apollo Twin X Duo',
+          variant: 'Thunderbolt 3 · Heritage Edition',
+          brand: 'Universal Audio',
+          category: 'Studio',
+          year: 2022,
+          condition: 'Excellent',
+          price: 575,
+          shipping: 25,
+          shippingType: 'flat',
+          city: 'Los Angeles', state: 'CA', lat: 34.0522, lng: -118.2437,
+          seller: 'Silver Lake Studio', rating: 4.9, sellerType: 'Verified Seller',
+          platform: 'Sweetwater Gear Exchange',
+          marketAvg: 740,
+          hoursAgo: 12,
+          notes: 'Clean desktop unit, hardware transferred & ready to register in your UA account.'
+        },
+        {
+          id: 'lst-121',
+          productId: 'prod-digitakt',
+          title: 'Elektron Digitakt II',
+          variant: '16-Track Stereo Drum Sampler',
+          brand: 'Elektron',
+          category: 'Drums',
+          year: 2024,
+          condition: 'Mint',
+          price: 699,
+          shipping: 18,
+          shippingType: 'flat',
+          city: 'Nashville', state: 'TN', lat: 36.152, lng: -86.805,
+          seller: 'Eastside Beat Shop', rating: 5.0, sellerType: 'Local Shop',
+          platform: 'Reverb',
+          marketAvg: 820,
+          hoursAgo: 4,
+          notes: 'Barely used, protective screen film still on. Box, USB, and PSU.'
+        },
+        {
+          id: 'lst-122',
+          productId: 'prod-tr8s',
+          title: 'Roland TR-8S Rhythm Performer',
+          variant: 'ACB Drum Machine',
+          brand: 'Roland',
+          category: 'Drums',
+          year: 2021,
+          condition: 'Very Good',
+          price: 440,
+          shipping: 30,
+          shippingType: 'flat',
+          city: 'Denver', state: 'CO', lat: 39.7392, lng: -104.9903,
+          seller: 'FrontRange Beats', rating: 4.8, sellerType: 'Private Seller',
+          platform: 'Reverb',
+          marketAvg: 550,
+          hoursAgo: 20,
+          notes: 'All faders smooth, crisp pads. Loaded with classic 808/909/707 kits.'
+        },
+        {
+          id: 'lst-123',
+          productId: 'prod-strat',
+          title: 'Fender Player II Stratocaster',
+          variant: 'Aquatone Blue · Rosewood',
+          brand: 'Fender',
+          category: 'Guitars',
+          year: 2024,
+          condition: 'New',
+          price: 729,
+          shipping: 0,
+          shippingType: 'free',
+          city: 'Chicago', state: 'IL', lat: 41.8781, lng: -87.6298,
+          seller: 'Windy City Music', rating: 4.9, sellerType: 'Local Shop',
+          platform: 'Reverb',
+          marketAvg: 680,
+          hoursAgo: 40,
+          notes: 'Brand new in factory box, inspected by shop tech before shipping.'
+        },
+        {
+          id: 'lst-124',
+          productId: 'prod-bigsky',
+          title: 'Strymon BigSky Reverb',
+          variant: 'Multidimensional Reverberator',
+          brand: 'Strymon',
+          category: 'Pedals',
+          year: 2021,
+          condition: 'Fair',
+          price: 225,
+          shipping: 18,
+          shippingType: 'flat',
+          city: 'Nashville', state: 'TN', lat: 36.14, lng: -86.77,
+          seller: 'TouringRig Liquidation', rating: 4.7, sellerType: 'Private Seller',
+          platform: 'Craigslist',
+          marketAvg: 360,
+          hoursAgo: 15,
+          notes: 'Road worn finish & tiny scratch on LCD bezel, audio & switches work perfectly.'
+        }
+      ];
+
+      const SIMULATED_DROPS = [
+        {
+          productId: 'prod-juno106',
+          title: 'Roland Juno-106',
+          variant: 'Vintage 6-Voice Analog Synth',
+          brand: 'Roland',
+          category: 'Synths',
+          year: 1984,
+          condition: 'Excellent',
+          price: 1190,
+          shipping: 0,
+          shippingType: 'local_only',
+          city: 'Franklin', state: 'TN', lat: 35.9251, lng: -86.8689,
+          seller: 'Estate Find · Tom H.', rating: 5.0, sellerType: 'Private Seller',
+          platform: 'Local Classifieds',
+          marketAvg: 1650,
+          notes: 'Original owner home synth, all voices & chorus working cleanly! Must pick up this weekend.'
+        },
+        {
+          productId: 'prod-bigsky',
+          title: 'Strymon BigSky Reverb',
+          variant: 'Midnight Edition',
+          brand: 'Strymon',
+          category: 'Pedals',
+          year: 2023,
+          condition: 'Mint',
+          price: 245,
+          shipping: 0,
+          shippingType: 'free',
+          city: 'Nashville', state: 'TN', lat: 36.155, lng: -86.78,
+          seller: 'Music Row Studio Sale', rating: 5.0, sellerType: 'Private Seller',
+          platform: 'Sweetwater Gear Exchange',
+          marketAvg: 360,
+          notes: 'Rare Midnight colorway, box & PSU included. Clearing out studio shelf.'
+        },
+        {
+          productId: 'prod-strat',
+          title: 'Fender Player II Stratocaster',
+          variant: 'Birch Green · Maple Neck',
+          brand: 'Fender',
+          category: 'Guitars',
+          year: 2024,
+          condition: 'Excellent',
+          price: 465,
+          shipping: 35,
+          shippingType: 'flat',
+          city: 'Bowling Green', state: 'KY', lat: 36.9685, lng: -86.4808,
+          seller: 'Corvette Town Music', rating: 4.9, sellerType: 'Local Shop',
+          platform: 'Reverb',
+          marketAvg: 680,
+          notes: 'Killer resonant neck, fresh Elixirs, ships in molded polyfoam case.'
+        },
+        {
+          productId: 'prod-apollo',
+          title: 'Universal Audio Apollo Twin X Duo',
+          variant: 'Thunderbolt 3 Interface',
+          brand: 'Universal Audio',
+          category: 'Studio',
+          year: 2023,
+          condition: 'Mint',
+          price: 510,
+          shipping: 18,
+          shippingType: 'flat',
+          city: 'Indianapolis', state: 'IN', lat: 39.7684, lng: -86.1581,
+          seller: 'Crossroads Audio', rating: 4.9, sellerType: 'Verified Seller',
+          platform: 'Reverb',
+          marketAvg: 740,
+          notes: 'Upgraded to Apollo x8. Deregistered and packed in original box.'
+        },
+        {
+          productId: 'prod-princeton',
+          title: "Fender '65 Princeton Reverb",
+          variant: '12W 1x10" Tube Combo · Tweed',
+          brand: 'Fender',
+          category: 'Amps',
+          year: 2021,
+          condition: 'Excellent',
+          price: 760,
+          shipping: 60,
+          shippingType: 'flat',
+          city: 'Huntsville', state: 'AL', lat: 34.7304, lng: -86.5861,
+          seller: 'Rocket City Amps', rating: 4.8, sellerType: 'Local Shop',
+          platform: 'eBay',
+          marketAvg: 1080,
+          notes: 'Fresh JJ power tubes, zero hum, sweet spring reverb tank.'
+        },
+        {
+          productId: 'prod-minilogue',
+          title: 'Korg Minilogue XD',
+          variant: '4-Voice Hybrid Analog Synth',
+          brand: 'Korg',
+          category: 'Synths',
+          year: 2024,
+          condition: 'Mint',
+          price: 340,
+          shipping: 0,
+          shippingType: 'free',
+          city: 'Clarksville', state: 'TN', lat: 36.5298, lng: -87.3595,
+          seller: 'SynthSwap Seller', rating: 4.9, sellerType: 'Private Seller',
+          platform: 'Reverb',
+          marketAvg: 495,
+          notes: 'Impulse buy, played twice. Still has protective wrap on PSU.'
+        }
+      ];
+
+      const INITIAL_WISHLIST = [
+        {
+          id: 'wish-1',
+          productId: 'prod-bigsky',
+          title: 'Strymon BigSky Reverb',
+          category: 'Pedals',
+          minItem: null,
+          maxItem: 300,
+          maxTotal: 310,
+          freeShipOnly: false,
+          maxDistance: 100,
+          localPickupOnly: false,
+          conditions: ['New', 'Mint', 'B-Stock', 'Excellent', 'Very Good'],
+          minTier: 'B',
+          grailPrice: 255,
+          watched: true,
+          snoozed: false,
+          createdAt: Date.now() - 86400000 * 3
+        },
+        {
+          id: 'wish-2',
+          productId: 'prod-strat',
+          title: 'Fender Player II Stratocaster',
+          category: 'Guitars',
+          minItem: 400,
+          maxItem: 560,
+          maxTotal: 590,
+          freeShipOnly: false,
+          maxDistance: 250,
+          localPickupOnly: false,
+          conditions: ['New', 'Mint', 'B-Stock', 'Excellent', 'Very Good'],
+          minTier: 'A',
+          grailPrice: 490,
+          watched: true,
+          snoozed: false,
+          createdAt: Date.now() - 86400000 * 5
+        },
+        {
+          id: 'wish-3',
+          productId: 'prod-juno106',
+          title: 'Roland Juno-106',
+          category: 'Synths',
+          minItem: null,
+          maxItem: 1500,
+          maxTotal: 1600,
+          freeShipOnly: false,
+          maxDistance: 500,
+          localPickupOnly: false,
+          conditions: ['Mint', 'Excellent', 'Very Good', 'Good'],
+          minTier: 'C',
+          grailPrice: 1250,
+          watched: true,
+          snoozed: false,
+          createdAt: Date.now() - 86400000 * 2
+        },
+        {
+          id: 'wish-4',
+          productId: 'prod-princeton',
+          title: "Fender '65 Princeton Reverb",
+          category: 'Amps',
+          minItem: null,
+          maxItem: 920,
+          maxTotal: 950,
+          freeShipOnly: false,
+          maxDistance: 50,
+          localPickupOnly: false,
+          conditions: ['New', 'Mint', 'Excellent'],
+          minTier: 'B',
+          grailPrice: 800,
+          watched: false,
+          snoozed: false,
+          createdAt: Date.now() - 86400000 * 7
+        }
+      ];
+
+      // --- State Management ---
+      function createDefaultState() {
+        return {
+          activeTab: 'discover',
+          locationId: 'nashville',
+          listings: JSON.parse(JSON.stringify(INITIAL_LISTINGS)),
+          wishlist: JSON.parse(JSON.stringify(INITIAL_WISHLIST)),
+          tiers: JSON.parse(JSON.stringify(DEFAULT_TIERS)),
+          alerts: [],
+          alertKeysSeen: [], // "wishId::listingId"
+          dropIndex: 0,
+          filters: {
+            query: '',
+            category: 'All',
+            priceBasis: 'total', // 'total' | 'item'
+            minPrice: '',
+            maxPrice: '',
+            maxDistStep: 6,
+            localOnly: false,
+            freeShip: false,
+            conditions: [...CONDITIONS],
+            minTier: 'ALL',
+            sort: 'deal'
+          },
+          alertFilter: { tier: 'ALL', unreadOnly: false }
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.listings) || !Array.isArray(parsed.wishlist)) return null;
+          return parsed;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      let state = loadState() || createDefaultState();
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+
+      // --- Utility Calculations ---
+      function getLocation() {
+        return LOCATIONS.find(l => l.id === state.locationId) || LOCATIONS[0];
+      }
+
+      function haversineMiles(lat1, lng1, lat2, lng2) {
+        const R = 3958.8;
+        const toRad = d => (d * Math.PI) / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLng = toRad(lng2 - lng1);
+        const a = Math.sin(dLat / 2) ** 2 +
+          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+        return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+      }
+
+      function fmtMoney(n) {
+        if (n === null || n === undefined || Number.isNaN(Number(n))) return '—';
+        return '$' + Math.round(Number(n)).toLocaleString('en-US');
+      }
+
+      function getTotalPrice(l) {
+        return l.price + (l.shippingType === 'local_only' ? 0 : l.shipping);
+      }
+
+      function getDistance(l) {
+        const loc = getLocation();
+        return haversineMiles(loc.lat, loc.lng, l.lat, l.lng);
+      }
+
+      function getDiscountPct(l) {
+        if (!l.marketAvg || l.marketAvg <= 0) return 0;
+        const total = getTotalPrice(l);
+        return Math.round(((l.marketAvg - total) / l.marketAvg) * 100);
+      }
+
+      function computeDealTier(l, wishRule) {
+        const total = getTotalPrice(l);
+        const pct = getDiscountPct(l);
+        if (wishRule && wishRule.grailPrice && total <= Number(wishRule.grailPrice)) {
+          return 'S';
+        }
+        if (pct >= state.tiers.S.minDiscount) return 'S';
+        if (pct >= state.tiers.A.minDiscount) return 'A';
+        if (pct >= state.tiers.B.minDiscount) return 'B';
+        return 'C';
+      }
+
+      function formatAge(hoursAgo) {
+        if (hoursAgo < 1) return 'Just now';
+        if (hoursAgo < 24) return `${hoursAgo}h ago`;
+        const d = Math.floor(hoursAgo / 24);
+        return `${d}d ago`;
+      }
+
+      function shippingBadgeText(l) {
+        if (l.shippingType === 'local_only') return 'Local pickup only';
+        if (l.shippingType === 'free' || l.shipping === 0) return 'Free shipping';
+        return `+${fmtMoney(l.shipping)} shipping`;
+      }
+
+      function tierLabel(code) {
+        const t = state.tiers[code];
+        return t ? `${code}-Tier · ${t.name}` : code;
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // --- Matching Engine (explains WHY matched or WHY missed!) ---
+      function evaluateListingForRule(listing, rule) {
+        const reasons = [];
+        const misses = [];
+
+        // 1. Query / product match
+        const titleMatch = listing.productId && rule.productId
+          ? listing.productId === rule.productId
+          : listing.title.toLowerCase().includes(rule.title.trim().toLowerCase()) ||
+            (listing.brand + ' ' + listing.title + ' ' + (listing.variant || '')).toLowerCase().includes(rule.title.trim().toLowerCase());
+
+        if (!titleMatch) {
+          return { matches: false, relevant: false, reasons: [], misses: ['Different product'] };
+        }
+
+        const total = getTotalPrice(listing);
+        const dist = getDistance(listing);
+        const tier = computeDealTier(listing, rule);
+
+        // 2. Condition check
+        if (Array.isArray(rule.conditions) && rule.conditions.length > 0 && !rule.conditions.includes(listing.condition)) {
+          misses.push(`Condition is ${listing.condition} (want ${rule.conditions.slice(0, 3).join(', ')}${rule.conditions.length > 3 ? '…' : ''})`);
+        } else {
+          reasons.push(`Condition: ${listing.condition}`);
+        }
+
+        // 3. Pre-shipping min/max check
+        if (rule.minItem !== null && rule.minItem !== '' && listing.price < Number(rule.minItem)) {
+          misses.push(`Item ${fmtMoney(listing.price)} below min ${fmtMoney(rule.minItem)}`);
+        }
+        if (rule.maxItem !== null && rule.maxItem !== '' && listing.price > Number(rule.maxItem)) {
+          misses.push(`Pre-ship ${fmtMoney(listing.price)} is ${fmtMoney(listing.price - Number(rule.maxItem))} over ${fmtMoney(rule.maxItem)} cap`);
+        } else if (rule.maxItem !== null && rule.maxItem !== '') {
+          reasons.push(`Pre-ship ${fmtMoney(listing.price)} ≤ ${fmtMoney(rule.maxItem)}`);
+        }
+
+        // 4. After-shipping total max check
+        if (rule.maxTotal !== null && rule.maxTotal !== '' && total > Number(rule.maxTotal)) {
+          misses.push(`After-ship ${fmtMoney(total)} is ${fmtMoney(total - Number(rule.maxTotal))} over ${fmtMoney(rule.maxTotal)} cap`);
+        } else if (rule.maxTotal !== null && rule.maxTotal !== '') {
+          reasons.push(`Landed ${fmtMoney(total)} ≤ ${fmtMoney(rule.maxTotal)}`);
+        }
+
+        // 5. Shipping / pickup check
+        if (rule.localPickupOnly && listing.shippingType !== 'local_only') {
+          misses.push('Not local-pickup-only');
+        }
+        if (rule.freeShipOnly && listing.shippingType === 'flat' && listing.shipping > 0) {
+          misses.push(`Charges ${fmtMoney(listing.shipping)} shipping`);
+        }
+
+        // 6. Distance check
+        if (rule.maxDistance < 99999 && dist > Number(rule.maxDistance)) {
+          misses.push(`${dist.toLocaleString()} mi away (max ${Number(rule.maxDistance).toLocaleString()} mi)`);
+        } else {
+          reasons.push(rule.maxDistance < 99999 ? `${dist} mi away (≤ ${rule.maxDistance} mi)` : `${dist} mi away`);
+        }
+
+        // 7. Hot Deal Tier check
+        const minRank = TIER_ORDER[rule.minTier || 'C'] || 1;
+        const actualRank = TIER_ORDER[tier] || 1;
+        if (actualRank < minRank) {
+          misses.push(`Deal is ${tier}-Tier (want ${rule.minTier}-Tier+)`);
+        } else if (rule.grailPrice && total <= Number(rule.grailPrice)) {
+          reasons.push(`Below your ${fmtMoney(rule.grailPrice)} steal target!`);
+        } else {
+          reasons.push(`Qualifies as ${tier}-Tier (${getDiscountPct(listing) >= 0 ? getDiscountPct(listing) + '% below' : Math.abs(getDiscountPct(listing)) + '% above'} avg)`);
+        }
+
+        return {
+          matches: misses.length === 0,
+          relevant: true,
+          tier,
+          total,
+          dist,
+          discountPct: getDiscountPct(listing),
+          reasons,
+          misses
+        };
+      }
+
+      function scanAlerts(showToasts = false) {
+        const newlyFired = [];
+        for (const rule of state.wishlist) {
+          if (!rule.watched || rule.snoozed) continue;
+          for (const listing of state.listings) {
+            const evalRes = evaluateListingForRule(listing, rule);
+            if (!evalRes.matches) continue;
+            const key = `${rule.id}::${listing.id}`;
+            if (state.alertKeysSeen.includes(key)) continue;
+
+            const alert = {
+              id: 'alt-' + Math.random().toString(36).slice(2, 9),
+              key,
+              wishId: rule.id,
+              wishTitle: rule.title,
+              listingId: listing.id,
+              listingTitle: listing.title,
+              variant: listing.variant,
+              tier: evalRes.tier,
+              price: listing.price,
+              shipping: listing.shipping,
+              shippingType: listing.shippingType,
+              total: evalRes.total,
+              marketAvg: listing.marketAvg,
+              discountPct: evalRes.discountPct,
+              condition: listing.condition,
+              city: listing.city,
+              state: listing.state,
+              distance: evalRes.dist,
+              platform: listing.platform,
+              reasons: evalRes.reasons,
+              read: false,
+              createdAt: Date.now()
+            };
+            state.alerts.unshift(alert);
+            state.alertKeysSeen.push(key);
+            newlyFired.push(alert);
+          }
+        }
+        // Keep newest first, sorted nicely with most recent on top
+        state.alerts.sort((a, b) => b.createdAt - a.createdAt);
+        saveState();
+
+        if (showToasts && newlyFired.length > 0) {
+          const top = newlyFired.slice(0, 2);
+          top.forEach(a => {
+            showToast(
+              `${a.tier}-Tier · ${state.tiers[a.tier].name}: ${a.listingTitle}`,
+              `${fmtMoney(a.total)} w/ ship · ${a.condition} · ${a.distance} mi away`,
+              a.tier,
+              () => { switchTab('alerts'); }
+            );
+          });
+          if (newlyFired.length > 2) {
+            showToast(`+${newlyFired.length - 2} more deal alerts triggered`, 'Open Alerts tab to inspect every match.', 'B', () => switchTab('alerts'));
+          }
+        }
+        return newlyFired;
+      }
+
+      // --- Clean Studio Inline SVG Illustrations (zero external images, CSP-safe) ---
+      function renderGearArt(category, seed = '') {
+        const accent = category === 'Guitars' ? 'var(--chart-1, var(--primary))'
+          : category === 'Synths' ? 'var(--chart-2, var(--primary))'
+          : category === 'Pedals' ? 'var(--chart-3, var(--primary))'
+          : category === 'Amps' ? 'var(--chart-4, var(--primary))'
+          : category === 'Studio' ? 'var(--chart-5, var(--primary))'
+          : 'var(--chart-6, var(--primary))';
+
+        const bg = `color-mix(in srgb, ${accent} 10%, var(--background))`;
+        const fg = `color-mix(in srgb, var(--foreground) 72%, ${accent})`;
+        const soft = `color-mix(in srgb, ${accent} 28%, var(--card))`;
+
+        let inner = '';
+        if (category === 'Guitars') {
+          inner = `
+            <rect x="116" y="14" width="8" height="72" rx="2" fill="${fg}" opacity="0.85"/>
+            <path d="M111 10h18l2 14h-22z" fill="${fg}" opacity="0.9"/>
+            <path d="M100 66c-12 4-18 18-10 29 5 7 15 11 30 11s25-4 30-11c8-11 2-25-10-29-5-2-9 2-12 6h-16c-3-4-7-8-12-6z" fill="${soft}" stroke="${fg}" stroke-width="2"/>
+            <rect x="110" y="76" width="20" height="5" rx="1.5" fill="${fg}" opacity="0.85"/>
+            <rect x="109" y="88" width="22" height="6" rx="1.5" fill="${fg}"/>
+            <line x1="118" y1="18" x2="118" y2="90" stroke="var(--background)" stroke-width="0.9" opacity="0.8"/>
+            <line x1="122" y1="18" x2="122" y2="90" stroke="var(--background)" stroke-width="0.9" opacity="0.8"/>
+          `;
+        } else if (category === 'Synths') {
+          inner = `
+            <rect x="42" y="28" width="156" height="64" rx="7" fill="${soft}" stroke="${fg}" stroke-width="2"/>
+            <rect x="52" y="36" width="46" height="16" rx="3" fill="${fg}" opacity="0.85"/>
+            <path d="M58 46l5-6 4 7 5-8 5 6 5-3 10 2" fill="none" stroke="var(--background)" stroke-width="1.6" stroke-linecap="round"/>
+            <circle cx="118" cy="44" r="5" fill="${fg}"/><circle cx="134" cy="44" r="5" fill="${fg}"/><circle cx="150" cy="44" r="5" fill="${fg}"/>
+            <circle cx="166" cy="44" r="5" fill="${fg}"/><circle cx="182" cy="44" r="5" fill="${accent}"/>
+            <rect x="52" y="60" width="136" height="24" rx="2" fill="var(--background)" stroke="${fg}" stroke-width="1.5"/>
+            <g stroke="${fg}" stroke-width="1.2">
+              <line x1="65" y1="60" x2="65" y2="84"/><line x1="78" y1="60" x2="78" y2="84"/><line x1="91" y1="60" x2="91" y2="84"/>
+              <line x1="104" y1="60" x2="104" y2="84"/><line x1="117" y1="60" x2="117" y2="84"/><line x1="130" y1="60" x2="130" y2="84"/>
+              <line x1="143" y1="60" x2="143" y2="84"/><line x1="156" y1="60" x2="156" y2="84"/><line x1="169" y1="60" x2="169" y2="84"/>
+            </g>
+            <g fill="${fg}">
+              <rect x="61" y="60" width="7" height="14" rx="1"/><rect x="74" y="60" width="7" height="14" rx="1"/>
+              <rect x="100" y="60" width="7" height="14" rx="1"/><rect x="113" y="60" width="7" height="14" rx="1"/><rect x="126" y="60" width="7" height="14" rx="1"/>
+              <rect x="152" y="60" width="7" height="14" rx="1"/><rect x="165" y="60" width="7" height="14" rx="1"/>
+            </g>
+          `;
+        } else if (category === 'Pedals') {
+          inner = `
+            <rect x="82" y="18" width="76" height="84" rx="8" fill="${soft}" stroke="${fg}" stroke-width="2"/>
+            <rect x="92" y="28" width="56" height="22" rx="4" fill="${fg}" opacity="0.14" stroke="${fg}" stroke-width="1"/>
+            <circle cx="104" cy="39" r="6" fill="${fg}"/><circle cx="120" cy="39" r="6" fill="${fg}"/><circle cx="136" cy="39" r="6" fill="${fg}"/>
+            <circle cx="104" cy="62" r="4" fill="${accent}"/>
+            <circle cx="120" cy="62" r="4" fill="${fg}" opacity="0.6"/>
+            <circle cx="136" cy="62" r="4" fill="${fg}" opacity="0.6"/>
+            <circle cx="100" cy="84" r="6" fill="var(--background)" stroke="${fg}" stroke-width="2"/>
+            <circle cx="120" cy="84" r="6" fill="var(--background)" stroke="${fg}" stroke-width="2"/>
+            <circle cx="140" cy="84" r="6" fill="var(--background)" stroke="${fg}" stroke-width="2"/>
+            <circle cx="120" cy="52" r="2.2" fill="var(--error)"/>
+          `;
+        } else if (category === 'Amps') {
+          inner = `
+            <rect x="56" y="24" width="128" height="74" rx="6" fill="${soft}" stroke="${fg}" stroke-width="2"/>
+            <rect x="64" y="32" width="112" height="15" rx="2" fill="${fg}" opacity="0.88"/>
+            <circle cx="78" cy="39.5" r="3" fill="var(--background)"/><circle cx="92" cy="39.5" r="3" fill="var(--background)"/>
+            <circle cx="106" cy="39.5" r="3" fill="var(--background)"/><circle cx="120" cy="39.5" r="3" fill="var(--background)"/>
+            <circle cx="164" cy="39.5" r="2.5" fill="var(--error)"/>
+            <rect x="64" y="51" width="112" height="39" rx="3" fill="var(--background)" opacity="0.6" stroke="${fg}" stroke-width="1.5"/>
+            <circle cx="120" cy="70.5" r="15" fill="none" stroke="${fg}" stroke-width="1.5" stroke-dasharray="3 2"/>
+            <circle cx="120" cy="70.5" r="5" fill="${fg}" opacity="0.5"/>
+            <path d="M100 24v-6a4 4 0 0 1 4-4h32a4 4 0 0 1 4 4v6" fill="none" stroke="${fg}" stroke-width="2.5"/>
+          `;
+        } else if (category === 'Studio') {
+          inner = `
+            <rect x="92" y="22" width="56" height="50" rx="20" fill="${soft}" stroke="${fg}" stroke-width="2"/>
+            <line x1="100" y1="36" x2="140" y2="36" stroke="${fg}" stroke-width="1.4" opacity="0.65"/>
+            <line x1="97" y1="44" x2="143" y2="44" stroke="${fg}" stroke-width="1.4" opacity="0.65"/>
+            <line x1="97" y1="52" x2="143" y2="52" stroke="${fg}" stroke-width="1.4" opacity="0.65"/>
+            <line x1="100" y1="60" x2="140" y2="60" stroke="${fg}" stroke-width="1.4" opacity="0.65"/>
+            <path d="M80 56a40 30 0 0 0 80 0" fill="none" stroke="${fg}" stroke-width="2.2"/>
+            <rect x="115" y="84" width="10" height="14" rx="2" fill="${fg}"/>
+            <line x1="98" y1="98" x2="142" y2="98" stroke="${fg}" stroke-width="3" stroke-linecap="round"/>
+          `;
+        } else {
+          // Drums
+          inner = `
+            <rect x="46" y="24" width="148" height="72" rx="7" fill="${soft}" stroke="${fg}" stroke-width="2"/>
+            <rect x="56" y="34" width="44" height="16" rx="3" fill="${fg}" opacity="0.88"/>
+            <circle cx="114" cy="42" r="4.5" fill="${fg}"/><circle cx="129" cy="42" r="4.5" fill="${fg}"/>
+            <circle cx="144" cy="42" r="4.5" fill="${fg}"/><circle cx="159" cy="42" r="4.5" fill="${accent}"/>
+            <circle cx="174" cy="42" r="4.5" fill="${fg}"/>
+            <g fill="var(--background)" stroke="${fg}" stroke-width="1.3">
+              <rect x="56" y="58" width="14" height="12" rx="2"/><rect x="74" y="58" width="14" height="12" rx="2"/>
+              <rect x="92" y="58" width="14" height="12" rx="2"/><rect x="110" y="58" width="14" height="12" rx="2"/>
+              <rect x="128" y="58" width="14" height="12" rx="2"/><rect x="146" y="58" width="14" height="12" rx="2"/>
+              <rect x="164" y="58" width="14" height="12" rx="2"/>
+              <rect x="56" y="75" width="14" height="12" rx="2" fill="${accent}" opacity="0.6"/>
+              <rect x="74" y="75" width="14" height="12" rx="2"/>
+              <rect x="92" y="75" width="14" height="12" rx="2" fill="${accent}" opacity="0.6"/>
+              <rect x="110" y="75" width="14" height="12" rx="2"/>
+              <rect x="128" y="75" width="14" height="12" rx="2"/>
+              <rect x="146" y="75" width="14" height="12" rx="2" fill="${accent}" opacity="0.6"/>
+              <rect x="164" y="75" width="14" height="12" rx="2"/>
+            </g>
+          `;
+        }
+
+        return `<svg viewBox="0 0 240 116" class="w-full h-28 block" role="img" aria-label="${escapeHtml(category)} illustration" style="background:${bg}; border-bottom: 1px solid var(--card-border, var(--border));">${inner}</svg>`;
+      }
+
+      // --- Toast Notification ---
+      function showToast(title, subtitle, tier = 'B', onClick = null) {
+        const stack = document.getElementById('toastStack');
+        const el = document.createElement('div');
+        el.className = 'toast-in pointer-events-auto surface-card p-3 shadow-lg flex items-start gap-2.5 cursor-pointer';
+        el.style.backgroundColor = 'var(--card)';
+        el.innerHTML = `
+          <span class="tier-badge-${escapeHtml(tier)} text-xs font-bold px-2 py-0.5 rounded-full shrink-0">${escapeHtml(tier)}</span>
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-semibold leading-snug truncate">${escapeHtml(title)}</p>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">${escapeHtml(subtitle)}</p>
+          </div>
+          <button type="button" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] text-xs px-1 cursor-pointer" aria-label="Dismiss toast">✕</button>
+        `;
+        const closeBtn = el.querySelector('button');
+        const remove = () => { el.style.opacity = '0'; el.style.transition = 'opacity 150ms ease'; setTimeout(() => el.remove(), 160); };
+        closeBtn.addEventListener('click', (e) => { e.stopPropagation(); remove(); });
+        el.addEventListener('click', () => { if (onClick) onClick(); remove(); });
+        stack.appendChild(el);
+        setTimeout(remove, 5500);
+      }
+
+      // --- Navigation ---
+      function switchTab(tab) {
+        state.activeTab = tab;
+        saveState();
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tab);
+        });
+        ['discover', 'wishlist', 'alerts', 'tiers'].forEach(id => {
+          document.getElementById('tab-' + id).classList.toggle('hidden', id !== tab);
+        });
+        renderAll();
+      }
+
+      function updateNavCounts() {
+        const unread = state.alerts.filter(a => !a.read).length;
+        document.getElementById('navCountDiscover').textContent = state.listings.length;
+        document.getElementById('navCountWishlist').textContent = state.wishlist.filter(w => w.watched).length + '/' + state.wishlist.length;
+        const alertBadge = document.getElementById('navCountAlerts');
+        alertBadge.textContent = unread;
+        if (unread === 0) {
+          alertBadge.style.backgroundColor = 'color-mix(in srgb, var(--foreground) 7%, transparent)';
+          alertBadge.style.color = 'var(--muted-foreground)';
+        } else {
+          alertBadge.style.backgroundColor = 'color-mix(in srgb, var(--error) 16%, transparent)';
+          alertBadge.style.color = 'var(--error)';
+        }
+        document.getElementById('locationLabel').textContent = getLocation().label;
+      }
+
+      // --- Render Discover ---
+      function getFilteredListings() {
+        const f = state.filters;
+        const maxDist = DISTANCE_STEPS[f.maxDistStep] ?? 99999;
+        const q = (f.query || '').trim().toLowerCase();
+
+        const list = state.listings.map(l => ({
+          ...l,
+          total: getTotalPrice(l),
+          dist: getDistance(l),
+          discountPct: getDiscountPct(l),
+          tier: computeDealTier(l, state.wishlist.find(w => w.productId === l.productId))
+        })).filter(l => {
+          if (f.category !== 'All' && l.category !== f.category) return false;
+          if (q) {
+            const hay = `${l.title} ${l.brand} ${l.variant} ${l.category} ${l.city} ${l.state} ${l.platform}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          const basisPrice = f.priceBasis === 'total' ? l.total : l.price;
+          if (f.minPrice !== '' && basisPrice < Number(f.minPrice)) return false;
+          if (f.maxPrice !== '' && basisPrice > Number(f.maxPrice)) return false;
+          if (l.dist > maxDist) return false;
+          if (f.localOnly && l.shippingType !== 'local_only') return false;
+          if (f.freeShip && l.shippingType === 'flat' && l.shipping > 0) return false;
+          if (f.conditions.length > 0 && !f.conditions.includes(l.condition)) return false;
+          if (f.minTier !== 'ALL' && TIER_ORDER[l.tier] < TIER_ORDER[f.minTier]) return false;
+          return true;
+        });
+
+        list.sort((a, b) => {
+          if (f.sort === 'deal') return b.discountPct - a.discountPct || a.total - b.total;
+          if (f.sort === 'total_asc') return a.total - b.total;
+          if (f.sort === 'item_asc') return a.price - b.price;
+          if (f.sort === 'distance_asc') return a.dist - b.dist;
+          return a.hoursAgo - b.hoursAgo;
+        });
+        return list;
+      }
+
+      function countActiveFilters() {
+        const f = state.filters;
+        let c = 0;
+        if (f.category !== 'All') c++;
+        if (f.minPrice !== '' || f.maxPrice !== '') c++;
+        if (f.maxDistStep < 6) c++;
+        if (f.localOnly) c++;
+        if (f.freeShip) c++;
+        if (f.conditions.length < CONDITIONS.length) c++;
+        if (f.minTier !== 'ALL') c++;
+        return c;
+      }
+
+      function renderDiscover() {
+        const f = state.filters;
+
+        // Categories
+        document.getElementById('categoryChips').innerHTML = CATEGORIES.map(cat => `
+          <button type="button" data-cat="${cat}" class="chip-btn px-3 py-1.5 text-xs cursor-pointer ${f.category === cat ? 'active' : ''}">${cat}</button>
+        `).join('');
+
+        // Sync inputs
+        document.getElementById('searchInput').value = f.query;
+        document.getElementById('sortSelect').value = f.sort;
+        document.getElementById('filterMinPrice').value = f.minPrice;
+        document.getElementById('filterMaxPrice').value = f.maxPrice;
+        document.getElementById('filterMaxDistance').value = f.maxDistStep;
+        const maxD = DISTANCE_STEPS[f.maxDistStep];
+        document.getElementById('distanceReadout').textContent = maxD >= 99999 ? 'Any distance' : `≤ ${maxD} mi`;
+        document.getElementById('filterLocalOnly').checked = f.localOnly;
+        document.getElementById('filterFreeShip').checked = f.freeShip;
+        document.getElementById('filterMinTier').value = f.minTier;
+
+        document.querySelectorAll('.price-basis-btn').forEach(btn => {
+          const on = btn.dataset.priceBasis === f.priceBasis;
+          btn.style.backgroundColor = on ? 'var(--primary)' : 'transparent';
+          btn.style.color = on ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+        });
+        document.getElementById('priceBasisHint').textContent = f.priceBasis === 'total'
+          ? 'Filtering by landed cost (item price + shipping).'
+          : 'Filtering by item price before shipping is added.';
+
+        // Conditions checklist
+        document.getElementById('filterConditions').innerHTML = CONDITIONS.map(cond => {
+          const checked = f.conditions.includes(cond);
+          return `
+            <label class="flex items-center gap-1.5 text-xs cursor-pointer py-0.5">
+              <input type="checkbox" data-cond="${cond}" ${checked ? 'checked' : ''} />
+              <span class="${checked ? 'text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">${cond}</span>
+            </label>
+          `;
+        }).join('');
+
+        // Mobile filter count badge
+        const fc = countActiveFilters();
+        const badge = document.getElementById('activeFilterCount');
+        badge.textContent = fc;
+        badge.classList.toggle('hidden', fc === 0);
+
+        // Filtered listings
+        const items = getFilteredListings();
+        document.getElementById('resultsSummary').textContent = `${items.length} of ${state.listings.length} listings shown · distances from ${getLocation().label}`;
+
+        // Active filter pills
+        const pills = [];
+        if (f.category !== 'All') pills.push(f.category);
+        if (f.minPrice !== '' || f.maxPrice !== '') pills.push(`${f.priceBasis === 'total' ? 'w/ Ship' : 'Pre-ship'}: ${f.minPrice ? fmtMoney(f.minPrice) : '$0'}–${f.maxPrice ? fmtMoney(f.maxPrice) : 'Any'}`);
+        if (maxD < 99999) pills.push(`≤ ${maxD} mi`);
+        if (f.localOnly) pills.push('Local only');
+        if (f.freeShip) pills.push('Free ship / local');
+        if (f.minTier !== 'ALL') pills.push(`${f.minTier}-Tier+`);
+        if (f.conditions.length < CONDITIONS.length) pills.push(`${f.conditions.length} conditions`);
+        document.getElementById('activeFilterPills').innerHTML = pills.map(p =>
+          `<span class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)]">${escapeHtml(p)}</span>`
+        ).join('');
+
+        const grid = document.getElementById('listingsGrid');
+        const empty = document.getElementById('listingsEmpty');
+        if (items.length === 0) {
+          grid.innerHTML = '';
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+
+        grid.innerHTML = items.map(l => {
+          const savedWish = state.wishlist.find(w =>
+            (w.productId && w.productId === l.productId) ||
+            w.title.toLowerCase() === l.title.toLowerCase()
+          );
+          const discountStr = l.discountPct > 0
+            ? `<span class="text-xs font-semibold tabular-nums" style="color: var(--success);">-${l.discountPct}% vs avg</span>`
+            : l.discountPct < 0
+              ? `<span class="text-xs text-[var(--muted-foreground)] tabular-nums">+${Math.abs(l.discountPct)}% vs avg</span>`
+              : `<span class="text-xs text-[var(--muted-foreground)]">Market avg</span>`;
+
+          const shipLine = l.shippingType === 'local_only'
+            ? `<span class="text-xs font-medium" style="color: var(--link, var(--primary));">Local pickup only</span>`
+            : l.shippingType === 'free' || l.shipping === 0
+              ? `<span class="text-xs font-medium" style="color: var(--success);">Free shipping</span>`
+              : `<span class="text-xs text-[var(--muted-foreground)] tabular-nums">+${fmtMoney(l.shipping)} ship</span>`;
+
+          const distHighlight = l.dist <= 50 ? 'color: var(--success); font-weight: 600;' : '';
+          const tierClass = l.tier === 'C' ? 'tier-badge-none' : `tier-badge-${l.tier}`;
+          const tierText = l.tier === 'S' ? 'S · Grail' : l.tier === 'A' ? 'A · Hot' : l.tier === 'B' ? 'B · Fair' : 'Market';
+
+          return `
+            <article class="surface-card gear-card overflow-hidden flex flex-col cursor-pointer" data-open-listing="${l.id}">
+              <div class="relative">
+                ${renderGearArt(l.category, l.id)}
+                <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                  <span class="${tierClass} text-xs font-bold px-2 py-0.5 rounded-full backdrop-blur-sm">${tierText}</span>
+                </div>
+                <span class="absolute top-2.5 right-2.5 text-xs font-medium px-2 py-0.5 rounded-full border border-[var(--border)]" style="background-color: color-mix(in srgb, var(--background) 88%, transparent);">${escapeHtml(l.condition)}</span>
+                ${l.isNewDrop ? `<span class="absolute bottom-2 left-2.5 text-xs font-bold px-2 py-0.5 rounded-full" style="background-color: var(--primary); color: var(--primary-foreground);">NEW DROP</span>` : ''}
+              </div>
+
+              <div class="p-3.5 flex-1 flex flex-col gap-2.5">
+                <div class="min-w-0">
+                  <div class="flex items-start justify-between gap-2">
+                    <h3 class="text-sm font-semibold leading-snug">${escapeHtml(l.title)}</h3>
+                  </div>
+                  <p class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${escapeHtml(l.variant)} · ${l.year || ''}</p>
+                </div>
+
+                <!-- Dual Price Breakdown (Before & After Shipping) -->
+                <div class="surface-inset px-2.5 py-2 flex items-baseline justify-between gap-2">
+                  <div>
+                    <div class="flex items-baseline gap-1.5">
+                      <span class="text-base font-bold tabular-nums">${fmtMoney(l.total)}</span>
+                      <span class="text-xs text-[var(--muted-foreground)]">${l.shippingType === 'local_only' ? 'pickup' : 'total'}</span>
+                    </div>
+                    <div class="text-xs text-[var(--muted-foreground)] tabular-nums">
+                      ${fmtMoney(l.price)} item · ${shipLine}
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    ${discountStr}
+                    <div class="text-xs text-[var(--muted-foreground)] tabular-nums">avg ${fmtMoney(l.marketAvg)}</div>
+                  </div>
+                </div>
+
+                <!-- Location & Platform -->
+                <div class="flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+                  <span class="flex items-center gap-1 truncate" style="${distHighlight}">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+                      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+                    </svg>
+                    <span class="tabular-nums">${l.dist} mi · ${escapeHtml(l.city)}, ${escapeHtml(l.state)}</span>
+                  </span>
+                  <span class="shrink-0">${escapeHtml(formatAge(l.hoursAgo))}</span>
+                </div>
+
+                <!-- Card Footer Actions -->
+                <div class="mt-auto pt-2 border-t border-[var(--border)] flex items-center justify-between gap-2">
+                  <span class="text-xs text-[var(--muted-foreground)] truncate">${escapeHtml(l.platform)}</span>
+                  <button type="button" data-wish-from-listing="${l.id}" class="${savedWish ? 'btn-secondary' : 'btn-primary'} px-2.5 py-1 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="${savedWish ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+                    </svg>
+                    <span>${savedWish ? (savedWish.watched ? 'Watching' : 'Wishlisted') : 'Wishlist'}</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      // --- Render Wishlist ---
+      function renderWishlist() {
+        const listEl = document.getElementById('wishlistList');
+        const emptyEl = document.getElementById('wishlistEmpty');
+        const statsEl = document.getElementById('wishlistStats');
+
+        const watchedCount = state.wishlist.filter(w => w.watched).length;
+        let totalMatches = 0;
+        let grailMatches = 0;
+        const evalMap = {};
+
+        for (const w of state.wishlist) {
+          const allRel = state.listings.map(l => ({ listing: l, eval: evaluateListingForRule(l, w) })).filter(x => x.eval.relevant);
+          const matched = allRel.filter(x => x.eval.matches);
+          const missed = allRel.filter(x => !x.eval.matches);
+          evalMap[w.id] = { matched, missed };
+          if (w.watched) {
+            totalMatches += matched.length;
+            grailMatches += matched.filter(x => x.eval.tier === 'S').length;
+          }
+        }
+
+        statsEl.innerHTML = [
+          { label: 'Wishlist Items', val: state.wishlist.length },
+          { label: 'Actively Watched', val: watchedCount },
+          { label: 'Live Matches', val: totalMatches },
+          { label: 'S-Tier Grail Matches', val: grailMatches }
+        ].map(s => `
+          <div class="surface-card p-3">
+            <p class="text-xs text-[var(--muted-foreground)]">${s.label}</p>
+            <p class="text-xl font-bold tabular-nums mt-0.5">${s.val}</p>
+          </div>
+        `).join('');
+
+        if (state.wishlist.length === 0) {
+          listEl.innerHTML = '';
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+        emptyEl.classList.add('hidden');
+
+        listEl.innerHTML = state.wishlist.map(w => {
+          const { matched, missed } = evalMap[w.id];
+          const priceParts = [];
+          if (w.minItem) priceParts.push(`min ${fmtMoney(w.minItem)}`);
+          if (w.maxItem) priceParts.push(`≤ ${fmtMoney(w.maxItem)} pre-ship`);
+          if (w.maxTotal) priceParts.push(`≤ ${fmtMoney(w.maxTotal)} w/ ship`);
+          const priceSummary = priceParts.length ? priceParts.join(' · ') : 'Any price';
+          const distSummary = w.maxDistance < 99999 ? `≤ ${w.maxDistance} mi` : 'Nationwide';
+          const condSummary = w.conditions && w.conditions.length < CONDITIONS.length ? w.conditions.join(', ') : 'Any condition';
+
+          const statusPill = matched.length > 0
+            ? `<span class="text-xs font-semibold px-2 py-0.5 rounded-full" style="background-color: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success);">${matched.length} matching now</span>`
+            : `<span class="text-xs font-medium px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)]">0 matches</span>`;
+
+          const expanded = window.__expandedWish === w.id;
+
+          return `
+            <article class="surface-card p-4 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div class="min-w-0 space-y-1.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="text-sm sm:text-base font-bold">${escapeHtml(w.title)}</h3>
+                    <span class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)]">${escapeHtml(w.category)}</span>
+                    <span class="tier-badge-${escapeHtml(w.minTier)} text-xs font-bold px-2 py-0.5 rounded-full">${escapeHtml(w.minTier)}-Tier+</span>
+                    ${statusPill}
+                  </div>
+                  <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--muted-foreground)]">
+                    <span><strong class="text-[var(--foreground)] font-medium">Price:</strong> ${escapeHtml(priceSummary)}${w.freeShipOnly ? ' (free ship/local)' : ''}</span>
+                    <span><strong class="text-[var(--foreground)] font-medium">Radius:</strong> ${escapeHtml(distSummary)}${w.localPickupOnly ? ' (pickup only)' : ''}</span>
+                    <span><strong class="text-[var(--foreground)] font-medium">Cond:</strong> ${escapeHtml(condSummary)}</span>
+                    ${w.grailPrice ? `<span><strong class="text-[var(--foreground)] font-medium">Steal target:</strong> ${fmtMoney(w.grailPrice)}</span>` : ''}
+                  </div>
+                </div>
+
+                <!-- Watch Toggle + Actions -->
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" data-toggle-watch="${w.id}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium cursor-pointer" title="${w.watched ? 'Pause alerts for this item' : 'Watch this item for alerts'}">
+                    <span class="switch-track ${w.watched ? 'on' : ''}"><span class="switch-thumb"></span></span>
+                    <span>${w.watched ? 'Watching' : 'Paused'}</span>
+                  </button>
+                  <button type="button" data-edit-wish="${w.id}" class="btn-secondary px-2.5 py-1.5 text-xs font-medium cursor-pointer">Edit</button>
+                  <button type="button" data-delete-wish="${w.id}" class="btn-ghost px-2 py-1.5 text-xs cursor-pointer" title="Remove from wishlist" aria-label="Remove">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Quick Inline Hot Deal Tier Switcher + Diagnostics Toggle -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[var(--border)]">
+                <div class="flex items-center gap-1.5 text-xs flex-wrap">
+                  <span class="text-[var(--muted-foreground)] mr-0.5">Alert tier:</span>
+                  ${['S', 'A', 'B', 'C'].map(code => `
+                    <button type="button" data-set-wish-tier="${w.id}::${code}" class="px-2 py-0.5 rounded-full text-xs cursor-pointer ${w.minTier === code ? `tier-badge-${code} font-bold` : 'border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">
+                      ${code}${code === 'S' ? ' · Grail' : code === 'A' ? ' · Hot' : code === 'B' ? ' · Fair' : ' · Any'}
+                    </button>
+                  `).join('')}
+                </div>
+                <button type="button" data-toggle-diag="${w.id}" class="text-xs font-medium cursor-pointer hover:underline" style="color: var(--link, var(--primary));">
+                  ${expanded ? 'Hide match breakdown ▲' : `Inspect ${matched.length} match${matched.length === 1 ? '' : 'es'} / ${missed.length} filtered out ▼`}
+                </button>
+              </div>
+
+              ${expanded ? renderWishlistDiagnostics(matched, missed) : ''}
+            </article>
+          `;
+        }).join('');
+      }
+
+      function renderWishlistDiagnostics(matched, missed) {
+        if (matched.length === 0 && missed.length === 0) {
+          return `<div class="surface-inset p-3 text-xs text-[var(--muted-foreground)]">No listings for this exact item are on the market right now. Click <strong>Simulate Drop</strong> above to test an incoming listing!</div>`;
+        }
+        return `
+          <div class="surface-inset p-3 space-y-2.5">
+            ${matched.length > 0 ? `
+              <div class="space-y-1.5">
+                <p class="text-xs font-semibold" style="color: var(--success);">✓ Matched Listings (${matched.length})</p>
+                ${matched.map(({ listing, eval: ev }) => `
+                  <div class="p-2.5 rounded-lg border border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer" style="background-color: var(--card);" data-open-listing="${listing.id}">
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="tier-badge-${ev.tier} text-xs font-bold px-1.5 py-0.5 rounded-full">${ev.tier}</span>
+                        <span class="text-xs font-semibold">${escapeHtml(listing.condition)} · ${fmtMoney(listing.price)} ${listing.shippingType === 'local_only' ? '(pickup)' : `+ ${fmtMoney(listing.shipping)} ship`} = <strong>${fmtMoney(ev.total)}</strong></span>
+                      </div>
+                      <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${escapeHtml(ev.reasons.join(' · '))}</p>
+                    </div>
+                    <span class="text-xs font-medium shrink-0" style="color: var(--link, var(--primary));">View →</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            ${missed.length > 0 ? `
+              <div class="space-y-1.5">
+                <p class="text-xs font-semibold text-[var(--muted-foreground)]">✕ Filtered Out (${missed.length})</p>
+                ${missed.map(({ listing, eval: ev }) => `
+                  <div class="p-2.5 rounded-lg border border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 opacity-85 cursor-pointer" style="background-color: var(--card);" data-open-listing="${listing.id}">
+                    <div class="min-w-0">
+                      <span class="text-xs font-medium">${escapeHtml(listing.condition)} · ${fmtMoney(listing.price)} (${fmtMoney(ev.total)} total) · ${ev.dist} mi · ${escapeHtml(listing.city)}, ${escapeHtml(listing.state)}</span>
+                      <p class="text-xs mt-0.5" style="color: var(--error);">${escapeHtml(ev.misses.join(' • '))}</p>
+                    </div>
+                    <span class="text-xs text-[var(--muted-foreground)] shrink-0">View</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      // --- Render Alerts ---
+      function renderAlerts() {
+        const tiersBar = document.getElementById('alertTierFilters');
+        tiersBar.innerHTML = ['ALL', 'S', 'A', 'B', 'C'].map(t => {
+          const cnt = t === 'ALL' ? state.alerts.length : state.alerts.filter(a => a.tier === t).length;
+          const active = state.alertFilter.tier === t;
+          return `<button type="button" data-alert-tier="${t}" class="chip-btn px-3 py-1 text-xs cursor-pointer ${active ? 'active' : ''}">${t === 'ALL' ? 'All Tiers' : `${t}-Tier`} <span class="tabular-nums opacity-75">(${cnt})</span></button>`;
+        }).join('');
+        document.getElementById('alertsUnreadOnly').checked = state.alertFilter.unreadOnly;
+
+        const items = state.alerts.filter(a => {
+          if (state.alertFilter.tier !== 'ALL' && a.tier !== state.alertFilter.tier) return false;
+          if (state.alertFilter.unreadOnly && a.read) return false;
+          return true;
+        });
+
+        const listEl = document.getElementById('alertsList');
+        const emptyEl = document.getElementById('alertsEmpty');
+        if (items.length === 0) {
+          listEl.innerHTML = '';
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+        emptyEl.classList.add('hidden');
+
+        listEl.innerHTML = items.map(a => {
+          const tierObj = state.tiers[a.tier] || state.tiers.C;
+          return `
+            <article class="surface-card p-3.5 sm:p-4 flex flex-col sm:flex-row gap-3 justify-between ${a.read ? 'opacity-80' : ''}" style="${!a.read ? 'box-shadow: inset 3px 0 0 var(--primary);' : ''}">
+              <div class="min-w-0 space-y-1.5 flex-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${!a.read ? `<span class="w-2 h-2 rounded-full shrink-0" style="background-color: var(--primary);" aria-label="Unread"></span>` : ''}
+                  <span class="tier-badge-${escapeHtml(a.tier)} text-xs font-bold px-2 py-0.5 rounded-full">${escapeHtml(a.tier)}-Tier · ${escapeHtml(tierObj.name)}</span>
+                  <span class="text-xs font-semibold tabular-nums" style="color: ${a.discountPct > 0 ? 'var(--success)' : 'var(--muted-foreground)'};">${a.discountPct > 0 ? `-${a.discountPct}% vs avg` : 'Market price'}</span>
+                  <span class="text-xs text-[var(--muted-foreground)]">· Watch: ${escapeHtml(a.wishTitle)}</span>
+                </div>
+
+                <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <h3 class="text-sm font-bold">${escapeHtml(a.listingTitle)}</h3>
+                  <span class="text-xs text-[var(--muted-foreground)]">${escapeHtml(a.variant || '')}</span>
+                </div>
+
+                <p class="text-xs tabular-nums">
+                  <strong>${fmtMoney(a.total)}</strong> total
+                  <span class="text-[var(--muted-foreground)]">(${fmtMoney(a.price)} item · ${a.shippingType === 'local_only' ? 'local pickup' : a.shipping === 0 ? 'free ship' : `+${fmtMoney(a.shipping)} ship`})</span>
+                  · ${escapeHtml(a.condition)} · ${a.distance} mi (${escapeHtml(a.city)}, ${escapeHtml(a.state)}) · ${escapeHtml(a.platform)}
+                </p>
+
+                <p class="text-xs text-[var(--muted-foreground)]">${escapeHtml((a.reasons || []).join(' · '))}</p>
+              </div>
+
+              <div class="flex sm:flex-col items-center sm:items-end justify-end gap-1.5 shrink-0">
+                <button type="button" data-open-listing="${a.listingId}" data-mark-alert-read="${a.id}" class="btn-primary px-3 py-1.5 text-xs font-semibold cursor-pointer">Inspect Deal</button>
+                <div class="flex items-center gap-1">
+                  <button type="button" data-toggle-alert-read="${a.id}" class="btn-ghost px-2 py-1 text-xs cursor-pointer">${a.read ? 'Mark unread' : 'Mark read'}</button>
+                  <button type="button" data-dismiss-alert="${a.id}" class="btn-ghost px-2 py-1 text-xs cursor-pointer" title="Dismiss">Dismiss</button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      // --- Render Deal Tiers ---
+      function renderTiers() {
+        const grid = document.getElementById('tiersGrid');
+        grid.innerHTML = ['S', 'A', 'B', 'C'].map(code => {
+          const t = state.tiers[code];
+          const count = state.listings.filter(l => computeDealTier(l) === code).length;
+          return `
+            <div class="surface-card p-4 space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="tier-badge-${code} text-xs font-bold px-2.5 py-1 rounded-full">${code}-Tier</span>
+                  <input type="text" data-tier-name="${code}" value="${escapeHtml(t.name)}" class="control-input px-2 py-1 text-sm font-semibold w-36" aria-label="Tier ${code} name" />
+                </div>
+                <span data-tier-count="${code}" class="text-xs text-[var(--muted-foreground)] tabular-nums">${count} listing${count === 1 ? '' : 's'} now</span>
+              </div>
+
+              <p class="text-xs text-[var(--muted-foreground)]">${escapeHtml(t.description)}</p>
+
+              ${code !== 'C' ? `
+                <div class="space-y-1.5 pt-1">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-medium">Min discount below market avg</span>
+                    <span data-tier-readout="${code}" class="font-bold tabular-nums" style="color: var(--primary);">≥ ${t.minDiscount}% off</span>
+                  </div>
+                  <input type="range" data-tier-threshold="${code}" min="2" max="45" step="1" value="${t.minDiscount}" class="w-full cursor-pointer" />
+                </div>
+              ` : `
+                <p class="text-xs surface-inset px-2.5 py-2 text-[var(--muted-foreground)]">Catches every listing that matches your saved price, condition, and distance rules regardless of discount.</p>
+              `}
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('deliveryMatrixBody').innerHTML = ['S', 'A', 'B', 'C'].map(code => {
+          const t = state.tiers[code];
+          return `
+            <tr>
+              <td class="py-2.5 pr-3 whitespace-nowrap">
+                <span data-tier-matrix-label="${code}" class="tier-badge-${code} text-xs font-bold px-2 py-0.5 rounded-full">${code} · ${escapeHtml(t.name)}</span>
+              </td>
+              ${['inApp', 'push', 'email', 'sms'].map(ch => `
+                <td class="py-2.5 px-3">
+                  <input type="checkbox" data-tier-channel="${code}::${ch}" ${t.channels[ch] ? 'checked' : ''} class="cursor-pointer" aria-label="${code} ${ch}" />
+                </td>
+              `).join('')}
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderAll() {
+        updateNavCounts();
+        if (state.activeTab === 'discover') renderDiscover();
+        if (state.activeTab === 'wishlist') renderWishlist();
+        if (state.activeTab === 'alerts') renderAlerts();
+        if (state.activeTab === 'tiers') renderTiers();
+      }
+
+      // --- Modals ---
+      function openWishModal({ editId = null, prefill = null } = {}) {
+        const modal = document.getElementById('wishModal');
+        const existing = editId ? state.wishlist.find(w => w.id === editId) : null;
+        const data = existing || prefill || {
+          productId: null,
+          title: '',
+          category: 'Guitars',
+          minItem: '',
+          maxItem: '',
+          maxTotal: '',
+          freeShipOnly: false,
+          maxDistance: 250,
+          localPickupOnly: false,
+          conditions: ['New', 'Mint', 'B-Stock', 'Excellent', 'Very Good'],
+          minTier: 'B',
+          grailPrice: '',
+          watched: true
+        };
+
+        document.getElementById('wishModalTitle').textContent = existing ? 'Edit Wishlist & Watch Rule' : 'Add to Wishlist & Watch';
+        document.getElementById('wishEditId').value = existing ? existing.id : '';
+        document.getElementById('wishProductId').value = data.productId || '';
+        document.getElementById('wishTitle').value = data.title || '';
+        document.getElementById('wishCategory').value = data.category || 'Guitars';
+        document.getElementById('wishMinItem').value = data.minItem ?? '';
+        document.getElementById('wishMaxItem').value = data.maxItem ?? '';
+        document.getElementById('wishMaxTotal').value = data.maxTotal ?? '';
+        document.getElementById('wishFreeShipOnly').checked = !!data.freeShipOnly;
+        document.getElementById('wishMaxDistance').value = String(data.maxDistance ?? 250);
+        document.getElementById('wishLocalPickupOnly').checked = !!data.localPickupOnly;
+        document.getElementById('wishDealTier').value = data.minTier || 'B';
+        document.getElementById('wishGrailPrice').value = data.grailPrice ?? '';
+        document.getElementById('wishWatched').checked = data.watched !== false;
+
+        document.getElementById('wishCondCheckboxes').innerHTML = CONDITIONS.map(c => {
+          const on = (data.conditions || CONDITIONS).includes(c);
+          return `
+            <label class="chip-btn px-2.5 py-1 text-xs cursor-pointer flex items-center gap-1.5 ${on ? 'active' : ''}">
+              <input type="checkbox" name="wishCond" value="${c}" ${on ? 'checked' : ''} class="hidden" />
+              <span>${c}</span>
+            </label>
+          `;
+        }).join('');
+
+        modal.classList.remove('hidden');
+        updateWishLivePreview();
+      }
+
+      function readWishFormDraft() {
+        const conds = Array.from(document.querySelectorAll('input[name="wishCond"]:checked')).map(el => el.value);
+        return {
+          productId: document.getElementById('wishProductId').value || null,
+          title: document.getElementById('wishTitle').value.trim(),
+          category: document.getElementById('wishCategory').value,
+          minItem: document.getElementById('wishMinItem').value === '' ? null : Number(document.getElementById('wishMinItem').value),
+          maxItem: document.getElementById('wishMaxItem').value === '' ? null : Number(document.getElementById('wishMaxItem').value),
+          maxTotal: document.getElementById('wishMaxTotal').value === '' ? null : Number(document.getElementById('wishMaxTotal').value),
+          freeShipOnly: document.getElementById('wishFreeShipOnly').checked,
+          maxDistance: Number(document.getElementById('wishMaxDistance').value),
+          localPickupOnly: document.getElementById('wishLocalPickupOnly').checked,
+          conditions: conds.length ? conds : [...CONDITIONS],
+          minTier: document.getElementById('wishDealTier').value,
+          grailPrice: document.getElementById('wishGrailPrice').value === '' ? null : Number(document.getElementById('wishGrailPrice').value),
+          watched: document.getElementById('wishWatched').checked
+        };
+      }
+
+      function updateWishLivePreview() {
+        const preview = document.getElementById('wishLivePreview');
+        const draft = readWishFormDraft();
+        if (!draft.title) {
+          preview.innerHTML = `<span class="text-[var(--muted-foreground)]">Enter a gear name to preview matching market listings.</span>`;
+          return;
+        }
+        const relevant = state.listings.map(l => evaluateListingForRule(l, draft)).filter(r => r.relevant);
+        const matches = relevant.filter(r => r.matches);
+        preview.innerHTML = `
+          <span>Live check: <strong>${matches.length}</strong> match${matches.length === 1 ? '' : 'es'} out of ${relevant.length} current listing${relevant.length === 1 ? '' : 's'}</span>
+          <span class="tier-badge-${draft.minTier} text-xs font-bold px-2 py-0.5 rounded-full">${draft.minTier}-Tier+</span>
+        `;
+      }
+
+      function openListingDetail(listingId) {
+        const l = state.listings.find(x => x.id === listingId);
+        if (!l) return;
+        const total = getTotalPrice(l);
+        const dist = getDistance(l);
+        const pct = getDiscountPct(l);
+        const wish = state.wishlist.find(w => w.productId === l.productId || w.title.toLowerCase() === l.title.toLowerCase());
+        const tier = computeDealTier(l, wish);
+        const ev = wish ? evaluateListingForRule(l, wish) : null;
+
+        document.getElementById('detailBadges').innerHTML = `
+          <span class="tier-badge-${tier} text-xs font-bold px-2 py-0.5 rounded-full">${tierLabel(tier)}</span>
+          <span class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)]">${escapeHtml(l.condition)}</span>
+          <span class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)]">${escapeHtml(l.platform)}</span>
+        `;
+        document.getElementById('detailModalTitle').textContent = l.title;
+        document.getElementById('detailSubtitle').textContent = `${l.variant} · ${l.year || ''} · Listed ${formatAge(l.hoursAgo)}`;
+
+        document.getElementById('detailBody').innerHTML = `
+          <div class="rounded-xl overflow-hidden border border-[var(--border)]">${renderGearArt(l.category, l.id)}</div>
+
+          <div class="grid grid-cols-3 gap-2.5 text-center">
+            <div class="surface-inset p-2.5">
+              <p class="text-xs text-[var(--muted-foreground)]">Before Ship</p>
+              <p class="text-base font-bold tabular-nums">${fmtMoney(l.price)}</p>
+            </div>
+            <div class="surface-inset p-2.5">
+              <p class="text-xs text-[var(--muted-foreground)]">Shipping</p>
+              <p class="text-sm font-semibold tabular-nums pt-0.5">${l.shippingType === 'local_only' ? 'Pickup' : l.shipping === 0 ? 'Free' : '+' + fmtMoney(l.shipping)}</p>
+            </div>
+            <div class="surface-inset p-2.5" style="border-color: color-mix(in srgb, var(--primary) 40%, var(--border));">
+              <p class="text-xs text-[var(--muted-foreground)]">Total Cost</p>
+              <p class="text-base font-bold tabular-nums" style="color: var(--primary);">${fmtMoney(total)}</p>
+            </div>
+          </div>
+
+          <div class="surface-inset p-3 text-xs space-y-1.5">
+            <div class="flex justify-between">
+              <span class="text-[var(--muted-foreground)]">Typical Market Avg</span>
+              <span class="tabular-nums font-medium">${fmtMoney(l.marketAvg)} (${pct > 0 ? `<span style="color: var(--success);">-${pct}% deal</span>` : pct < 0 ? `+${Math.abs(pct)}% above` : 'at market'})</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[var(--muted-foreground)]">Seller Location</span>
+              <span class="tabular-nums font-medium">${escapeHtml(l.city)}, ${escapeHtml(l.state)} · ${dist} mi from ${escapeHtml(getLocation().label)}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[var(--muted-foreground)]">Seller</span>
+              <span class="font-medium">${escapeHtml(l.seller)} (${escapeHtml(l.sellerType)} · ★ ${l.rating})</span>
+            </div>
+          </div>
+
+          <p class="text-xs leading-relaxed">${escapeHtml(l.notes)}</p>
+
+          ${ev ? `
+            <div class="p-3 rounded-lg border border-[var(--border)] text-xs space-y-1" style="background-color: color-mix(in srgb, ${ev.matches ? 'var(--success)' : 'var(--error)'} 8%, var(--card));">
+              <p class="font-semibold" style="color: ${ev.matches ? 'var(--success)' : 'var(--error)'};">
+                ${ev.matches ? `✓ Matches your watched rule "${escapeHtml(wish.title)}"` : `✕ Misses your rule "${escapeHtml(wish.title)}"`}
+              </p>
+              <p class="text-[var(--muted-foreground)]">${escapeHtml((ev.matches ? ev.reasons : ev.misses).join(' · '))}</p>
+            </div>
+          ` : ''}
+
+          <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
+            <button type="button" id="detailWishBtn" class="btn-primary px-4 py-2 text-xs font-semibold cursor-pointer">
+              ${wish ? 'Edit Wishlist Watch Rule' : 'Add to Wishlist & Watch'}
+            </button>
+          </div>
+        `;
+
+        document.getElementById('detailWishBtn').onclick = () => {
+          document.getElementById('detailModal').classList.add('hidden');
+          if (wish) {
+            openWishModal({ editId: wish.id });
+          } else {
+            openWishModal({
+              prefill: {
+                productId: l.productId,
+                title: l.title,
+                category: l.category,
+                minItem: null,
+                maxItem: Math.round(l.price * 1.05 / 5) * 5,
+                maxTotal: Math.round(total * 1.05 / 5) * 5,
+                freeShipOnly: false,
+                maxDistance: Math.max(100, Math.min(500, Math.ceil(dist / 50) * 50)),
+                localPickupOnly: false,
+                conditions: ['New', 'Mint', 'B-Stock', 'Excellent', 'Very Good'],
+                minTier: 'B',
+                grailPrice: Math.round(l.marketAvg * 0.76 / 5) * 5,
+                watched: true
+              }
+            });
+          }
+        };
+
+        document.getElementById('detailModal').classList.remove('hidden');
+      }
+
+      function openLocationModal() {
+        const container = document.getElementById('locationPresets');
+        container.innerHTML = LOCATIONS.map(loc => {
+          const active = loc.id === state.locationId;
+          return `
+            <button type="button" data-pick-loc="${loc.id}" class="p-3 rounded-lg border text-left text-xs cursor-pointer transition-colors ${active ? 'font-semibold' : ''}" style="${active ? 'border-color: var(--primary); background-color: color-mix(in srgb, var(--primary) 12%, var(--card)); color: var(--primary);' : 'border-color: var(--border);'}">
+              ${escapeHtml(loc.label)}${active ? ' · Current' : ''}
+            </button>
+          `;
+        }).join('');
+        document.getElementById('locationModal').classList.remove('hidden');
+      }
+
+      // --- Simulate Market Drop ---
+      function simulateDrop() {
+        const template = SIMULATED_DROPS[state.dropIndex % SIMULATED_DROPS.length];
+        state.dropIndex++;
+        const newListing = {
+          ...JSON.parse(JSON.stringify(template)),
+          id: 'lst-drop-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+          seller: template.seller,
+          rating: template.rating,
+          sellerType: template.sellerType,
+          hoursAgo: 0,
+          isNewDrop: true
+        };
+        state.listings.unshift(newListing);
+        const fired = scanAlerts(true);
+        if (fired.length === 0) {
+          showToast(
+            `New Listing Added: ${newListing.title}`,
+            `${fmtMoney(getTotalPrice(newListing))} w/ ship · ${newListing.city}, ${newListing.state} (no active watch rule matched)`,
+            'C',
+            () => openListingDetail(newListing.id)
+          );
+        }
+        renderAll();
+      }
+
+      // --- Event Wiring ---
+      document.getElementById('mainNav').addEventListener('click', (e) => {
+        const btn = e.target.closest('.tab-btn');
+        if (btn) switchTab(btn.dataset.tab);
+      });
+
+      document.getElementById('locationBtn').addEventListener('click', openLocationModal);
+      document.getElementById('closeLocationModal').addEventListener('click', () => document.getElementById('locationModal').classList.add('hidden'));
+      document.getElementById('locationPresets').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-pick-loc]');
+        if (!btn) return;
+        state.locationId = btn.dataset.pickLoc;
+        document.getElementById('locationModal').classList.add('hidden');
+        const fired = scanAlerts(true);
+        showToast(`Location updated to ${getLocation().label}`, fired.length ? `Recalculated distances · ${fired.length} new alert${fired.length === 1 ? '' : 's'} triggered!` : 'Seller distances recalculated across all listings.', 'B');
+        renderAll();
+      });
+
+      document.getElementById('simulateBtn').addEventListener('click', simulateDrop);
+
+      // Search & Filters
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        state.filters.query = e.target.value;
+        saveState();
+        renderDiscover();
+      });
+      document.getElementById('sortSelect').addEventListener('change', (e) => {
+        state.filters.sort = e.target.value;
+        saveState();
+        renderDiscover();
+      });
+      document.getElementById('categoryChips').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-cat]');
+        if (!btn) return;
+        state.filters.category = btn.dataset.cat;
+        saveState();
+        renderDiscover();
+      });
+      document.querySelectorAll('.price-basis-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.filters.priceBasis = btn.dataset.priceBasis;
+          saveState();
+          renderDiscover();
+        });
+      });
+      document.getElementById('filterMinPrice').addEventListener('input', (e) => {
+        state.filters.minPrice = e.target.value;
+        saveState();
+        renderDiscover();
+      });
+      document.getElementById('filterMaxPrice').addEventListener('input', (e) => {
+        state.filters.maxPrice = e.target.value;
+        saveState();
+        renderDiscover();
+      });
+      document.getElementById('filterMaxDistance').addEventListener('input', (e) => {
+        state.filters.maxDistStep = Number(e.target.value);
+        saveState();
+        renderDiscover();
+      });
+      document.getElementById('filterLocalOnly').addEventListener('change', (e) => {
+        state.filters.localOnly = e.target.checked;
+        saveState();
+        renderDiscover();
+      });
+      document.getElementById('filterFreeShip').addEventListener('change', (e) => {
+        state.filters.freeShip = e.target.checked;
+        saveState();
+        renderDiscover();
+      });
+      document.getElementById('filterMinTier').addEventListener('change', (e) => {
+        state.filters.minTier = e.target.value;
+        saveState();
+        renderDiscover();
+      });
+      document.getElementById('filterConditions').addEventListener('change', (e) => {
+        const cond = e.target.dataset.cond;
+        if (!cond) return;
+        if (e.target.checked) {
+          if (!state.filters.conditions.includes(cond)) state.filters.conditions.push(cond);
+        } else {
+          state.filters.conditions = state.filters.conditions.filter(c => c !== cond);
+        }
+        saveState();
+        renderDiscover();
+      });
+      document.getElementById('selectAllCondBtn').addEventListener('click', () => {
+        state.filters.conditions = [...CONDITIONS];
+        saveState();
+        renderDiscover();
+      });
+      function resetFilters() {
+        state.filters = {
+          query: '',
+          category: 'All',
+          priceBasis: 'total',
+          minPrice: '',
+          maxPrice: '',
+          maxDistStep: 6,
+          localOnly: false,
+          freeShip: false,
+          conditions: [...CONDITIONS],
+          minTier: 'ALL',
+          sort: 'deal'
+        };
+        saveState();
+        renderDiscover();
+      }
+      document.getElementById('resetFiltersBtn').addEventListener('click', resetFilters);
+      document.getElementById('emptyResetBtn').addEventListener('click', resetFilters);
+
+      document.getElementById('mobileFilterToggle').addEventListener('click', () => {
+        document.getElementById('filterPanel').classList.toggle('hidden');
+      });
+
+      function openWatchFromCurrentSearch() {
+        const f = state.filters;
+        const maxD = DISTANCE_STEPS[f.maxDistStep] ?? 99999;
+        openWishModal({
+          prefill: {
+            productId: null,
+            title: f.query.trim() || (f.category !== 'All' ? f.category : ''),
+            category: f.category !== 'All' ? f.category : 'Guitars',
+            minItem: f.minPrice !== '' && f.priceBasis === 'item' ? Number(f.minPrice) : null,
+            maxItem: f.maxPrice !== '' && f.priceBasis === 'item' ? Number(f.maxPrice) : null,
+            maxTotal: f.maxPrice !== '' && f.priceBasis === 'total' ? Number(f.maxPrice) : null,
+            freeShipOnly: f.freeShip,
+            maxDistance: maxD >= 99999 ? 99999 : maxD,
+            localPickupOnly: f.localOnly,
+            conditions: [...f.conditions],
+            minTier: f.minTier === 'ALL' ? 'B' : f.minTier,
+            grailPrice: null,
+            watched: true
+          }
+        });
+      }
+      document.getElementById('saveSearchAsWatchBtn').addEventListener('click', openWatchFromCurrentSearch);
+      document.getElementById('emptyWatchBtn').addEventListener('click', openWatchFromCurrentSearch);
+
+      // Listings Grid delegation
+      document.getElementById('listingsGrid').addEventListener('click', (e) => {
+        const wishBtn = e.target.closest('[data-wish-from-listing]');
+        if (wishBtn) {
+          e.stopPropagation();
+          const l = state.listings.find(x => x.id === wishBtn.dataset.wishFromListing);
+          if (!l) return;
+          const existing = state.wishlist.find(w => w.productId === l.productId || w.title.toLowerCase() === l.title.toLowerCase());
+          if (existing) {
+            openWishModal({ editId: existing.id });
+          } else {
+            openWishModal({
+              prefill: {
+                productId: l.productId,
+                title: l.title,
+                category: l.category,
+                minItem: null,
+                maxItem: Math.round(l.price * 1.05 / 5) * 5,
+                maxTotal: Math.round(getTotalPrice(l) * 1.05 / 5) * 5,
+                freeShipOnly: false,
+                maxDistance: 250,
+                localPickupOnly: false,
+                conditions: ['New', 'Mint', 'B-Stock', 'Excellent', 'Very Good'],
+                minTier: 'B',
+                grailPrice: Math.round(l.marketAvg * 0.76 / 5) * 5,
+                watched: true
+              }
+            });
+          }
+          return;
+        }
+        const card = e.target.closest('[data-open-listing]');
+        if (card) openListingDetail(card.dataset.openListing);
+      });
+
+      // Wishlist Tab delegation
+      document.getElementById('newCustomWishBtn').addEventListener('click', () => openWishModal());
+      document.getElementById('emptyAddWishBtn').addEventListener('click', () => openWishModal());
+      document.getElementById('wishlistList').addEventListener('click', (e) => {
+        const toggleWatch = e.target.closest('[data-toggle-watch]');
+        if (toggleWatch) {
+          const w = state.wishlist.find(x => x.id === toggleWatch.dataset.toggleWatch);
+          if (w) {
+            w.watched = !w.watched;
+            saveState();
+            if (w.watched) {
+              const fired = scanAlerts(true);
+              if (!fired.length) showToast(`Now watching "${w.title}"`, 'Alerts will fire when matching listings appear.', w.minTier);
+            }
+            renderAll();
+          }
+          return;
+        }
+        const editBtn = e.target.closest('[data-edit-wish]');
+        if (editBtn) { openWishModal({ editId: editBtn.dataset.editWish }); return; }
+
+        const delBtn = e.target.closest('[data-delete-wish]');
+        if (delBtn) {
+          const id = delBtn.dataset.deleteWish;
+          state.wishlist = state.wishlist.filter(x => x.id !== id);
+          saveState();
+          renderAll();
+          return;
+        }
+        const tierBtn = e.target.closest('[data-set-wish-tier]');
+        if (tierBtn) {
+          const [wid, code] = tierBtn.dataset.setWishTier.split('::');
+          const w = state.wishlist.find(x => x.id === wid);
+          if (w) {
+            w.minTier = code;
+            // allow re-alerting newly qualifying listings when loosening tier
+            state.alertKeysSeen = state.alertKeysSeen.filter(k => !k.startsWith(wid + '::'));
+            scanAlerts(true);
+            renderAll();
+          }
+          return;
+        }
+        const diagBtn = e.target.closest('[data-toggle-diag]');
+        if (diagBtn) {
+          const id = diagBtn.dataset.toggleDiag;
+          window.__expandedWish = window.__expandedWish === id ? null : id;
+          renderWishlist();
+          return;
+        }
+        const listingCard = e.target.closest('[data-open-listing]');
+        if (listingCard) openListingDetail(listingCard.dataset.openListing);
+      });
+
+      // Wish Modal Form
+      document.getElementById('closeWishModal').addEventListener('click', () => document.getElementById('wishModal').classList.add('hidden'));
+      document.getElementById('cancelWishModal').addEventListener('click', () => document.getElementById('wishModal').classList.add('hidden'));
+      document.getElementById('wishCondCheckboxes').addEventListener('change', (e) => {
+        const lbl = e.target.closest('label');
+        if (lbl) lbl.classList.toggle('active', e.target.checked);
+        updateWishLivePreview();
+      });
+      document.getElementById('wishForm').addEventListener('input', updateWishLivePreview);
+      document.getElementById('wishForm').addEventListener('change', updateWishLivePreview);
+      document.getElementById('wishForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('wishEditId').value;
+        const draft = readWishFormDraft();
+        if (!draft.title) return;
+
+        if (editId) {
+          const idx = state.wishlist.findIndex(w => w.id === editId);
+          if (idx >= 0) {
+            state.wishlist[idx] = { ...state.wishlist[idx], ...draft };
+            state.alertKeysSeen = state.alertKeysSeen.filter(k => !k.startsWith(editId + '::'));
+          }
+        } else {
+          state.wishlist.unshift({
+            id: 'wish-' + Date.now(),
+            ...draft,
+            snoozed: false,
+            createdAt: Date.now()
+          });
+        }
+        document.getElementById('wishModal').classList.add('hidden');
+        const fired = scanAlerts(true);
+        if (fired.length === 0) {
+          showToast(editId ? `Updated "${draft.title}"` : `Added "${draft.title}" to wishlist`, draft.watched ? 'Watching for matching listings.' : 'Saved (paused).', draft.minTier);
+        }
+        renderAll();
+      });
+
+      // Detail modal close
+      document.getElementById('closeDetailModal').addEventListener('click', () => document.getElementById('detailModal').classList.add('hidden'));
+
+      // Alerts Tab delegation
+      document.getElementById('alertTierFilters').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-alert-tier]');
+        if (!btn) return;
+        state.alertFilter.tier = btn.dataset.alertTier;
+        renderAlerts();
+      });
+      document.getElementById('alertsUnreadOnly').addEventListener('change', (e) => {
+        state.alertFilter.unreadOnly = e.target.checked;
+        renderAlerts();
+      });
+      document.getElementById('markAllReadBtn').addEventListener('click', () => {
+        state.alerts.forEach(a => a.read = true);
+        saveState();
+        renderAll();
+      });
+      document.getElementById('recheckAlertsBtn').addEventListener('click', () => {
+        const fired = scanAlerts(true);
+        if (fired.length === 0) showToast('Market scan complete', 'All current watched matches are already in your Alerts inbox.', 'B');
+        renderAll();
+      });
+      document.getElementById('alertsList').addEventListener('click', (e) => {
+        const openBtn = e.target.closest('[data-open-listing]');
+        if (openBtn) {
+          const aid = openBtn.dataset.markAlertRead;
+          if (aid) {
+            const alt = state.alerts.find(a => a.id === aid);
+            if (alt) alt.read = true;
+            saveState();
+            updateNavCounts();
+            renderAlerts();
+          }
+          openListingDetail(openBtn.dataset.openListing);
+          return;
+        }
+        const readBtn = e.target.closest('[data-toggle-alert-read]');
+        if (readBtn) {
+          const alt = state.alerts.find(a => a.id === readBtn.dataset.toggleAlertRead);
+          if (alt) alt.read = !alt.read;
+          saveState();
+          renderAll();
+          return;
+        }
+        const disBtn = e.target.closest('[data-dismiss-alert]');
+        if (disBtn) {
+          state.alerts = state.alerts.filter(a => a.id !== disBtn.dataset.dismissAlert);
+          saveState();
+          renderAll();
+        }
+      });
+
+      // Deal Tiers Tab delegation
+      document.getElementById('tiersGrid').addEventListener('input', (e) => {
+        if (e.target.dataset.tierThreshold) {
+          const code = e.target.dataset.tierThreshold;
+          state.tiers[code].minDiscount = Number(e.target.value);
+          saveState();
+          const readout = document.querySelector(`[data-tier-readout="${code}"]`);
+          if (readout) readout.textContent = `≥ ${state.tiers[code].minDiscount}% off`;
+          ['S', 'A', 'B', 'C'].forEach(c => {
+            const cnt = state.listings.filter(l => computeDealTier(l) === c).length;
+            const el = document.querySelector(`[data-tier-count="${c}"]`);
+            if (el) el.textContent = `${cnt} listing${cnt === 1 ? '' : 's'} now`;
+          });
+        }
+        if (e.target.dataset.tierName) {
+          const code = e.target.dataset.tierName;
+          state.tiers[code].name = e.target.value;
+          saveState();
+          const lbl = document.querySelector(`[data-tier-matrix-label="${code}"]`);
+          if (lbl) lbl.textContent = `${code} · ${e.target.value}`;
+        }
+      });
+      document.getElementById('deliveryMatrixBody').addEventListener('change', (e) => {
+        if (e.target.dataset.tierChannel) {
+          const [code, ch] = e.target.dataset.tierChannel.split('::');
+          state.tiers[code].channels[ch] = e.target.checked;
+          saveState();
+        }
+      });
+      document.getElementById('resetDemoBtn').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        state = createDefaultState();
+        window.__expandedWish = state.wishlist[0]?.id || null;
+        scanAlerts(false);
+        renderAll();
+        showToast('Demo data reset', 'Restored sample catalog, wishlist watches, and Hot Deal tiers.', 'B');
+      });
+
+      // Close modals on backdrop click or Escape
+      ['wishModal', 'detailModal', 'locationModal'].forEach(id => {
+        document.getElementById(id).addEventListener('click', (e) => {
+          if (e.target.id === id) e.target.classList.add('hidden');
+        });
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          ['wishModal', 'detailModal', 'locationModal'].forEach(id => document.getElementById(id).classList.add('hidden'));
+        }
+      });
+
+      // --- Standalone Web Theme Toggle ---
+      const THEME_KEY = 'gearwatch_theme';
+      function applyTheme(t) {
+        document.documentElement.setAttribute('data-theme', t);
+        const icon = document.getElementById('themeIcon');
+        if (icon) icon.textContent = t === 'dark' ? '☀' : '☾';
+      }
+      const savedTheme = (() => { try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; } })();
+      const initialTheme = savedTheme || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      applyTheme(initialTheme);
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+      });
+
+      // --- Initial Boot ---
+      if (state.alerts.length === 0 && state.alertKeysSeen.length === 0) {
+        scanAlerts(false);
+      }
+      if (!window.__expandedWish && state.wishlist.length > 0) {
+        window.__expandedWish = state.wishlist[0].id;
+      }
+      switchTab(state.activeTab || 'discover');
+    })();
+  </script>
+</body>
+</html>
