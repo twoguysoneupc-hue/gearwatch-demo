@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GearWatch — Music Gear Wishlist &amp; Deal Alerts</title>
-  <meta name="description" content="Search music gear, wishlist items with before/after shipping prices, seller distance, condition rules, and customizable Hot Deal alerts." />
-  <meta property="og:title" content="GearWatch — Music Gear Wishlist & Hot-Deal Alerts" />
-  <meta property="og:description" content="Interactive prototype: track music gear by condition, price before & after shipping, distance from seller, and Hot Deal tiers." />
+  <meta name="description" content="Search music gear, wishlist items with before/after shipping prices, seller distance, condition rules, Hot Deal tiers, and First Dibs priority alerts." />
+  <meta property="og:title" content="GearWatch — Music Gear Wishlist & First Dibs Alerts" />
+  <meta property="og:description" content="Interactive prototype: free music gear wishlist & alerts with optional First Dibs early-access priority windows." />
   <meta property="og:type" content="website" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -184,6 +184,48 @@
       border: 1px solid var(--border);
     }
 
+    /* First Dibs early-access styling */
+    .dibs-badge-active {
+      background-color: color-mix(in srgb, var(--warning) 18%, var(--card));
+      color: color-mix(in srgb, var(--warning) 88%, var(--foreground));
+      border: 1px solid color-mix(in srgb, var(--warning) 42%, transparent);
+    }
+    .dibs-badge-locked {
+      background-color: color-mix(in srgb, var(--foreground) 8%, var(--card));
+      color: var(--foreground);
+      border: 1px solid color-mix(in srgb, var(--warning) 45%, var(--border));
+    }
+    .dibs-masked {
+      filter: blur(4px);
+      user-select: none;
+      opacity: 0.65;
+    }
+    .plan-switch {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background-color: var(--background);
+    }
+    .plan-switch-btn {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted-foreground);
+      cursor: pointer;
+      transition: all 140ms ease;
+      white-space: nowrap;
+    }
+    .plan-switch-btn.active-free {
+      background-color: color-mix(in srgb, var(--foreground) 10%, var(--card));
+      color: var(--foreground);
+    }
+    .plan-switch-btn.active-pro {
+      background-color: color-mix(in srgb, var(--warning) 20%, var(--card));
+      color: color-mix(in srgb, var(--warning) 88%, var(--foreground));
+    }
+
     /* Toggle switch */
     .switch-track {
       width: 36px;
@@ -255,7 +297,7 @@
   <!-- Sticky Top App Bar -->
   <header class="sticky top-0 z-30 border-b border-[var(--border)]" style="background-color: color-mix(in srgb, var(--background) 92%, transparent); backdrop-filter: blur(10px);">
     <div class="max-w-7xl mx-auto px-3 sm:px-5">
-      <div class="flex items-center justify-between gap-2 py-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 py-2.5">
         <!-- Brand -->
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background-color: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);">
@@ -270,7 +312,12 @@
         </div>
 
         <!-- Global Controls -->
-        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="flex items-center flex-wrap gap-1.5 sm:gap-2">
+          <div id="planSwitch" class="plan-switch" role="group" aria-label="Preview membership tier">
+            <button type="button" data-plan="free" class="plan-switch-btn active-free" title="Preview as a Free member">Free</button>
+            <button type="button" data-plan="pro" class="plan-switch-btn" title="Preview First Dibs early-access membership">First Dibs</button>
+          </div>
+
           <button id="themeToggleBtn" type="button" class="btn-secondary p-1.5 text-xs flex items-center justify-center cursor-pointer" title="Toggle light/dark theme" aria-label="Toggle light/dark theme">
             <span id="themeIcon" class="leading-none">☾</span>
           </button>
@@ -279,10 +326,10 @@
               <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
               <circle cx="12" cy="10" r="3"/>
             </svg>
-            <span id="locationLabel" class="truncate max-w-[110px] sm:max-w-[160px]">Nashville, TN</span>
+            <span id="locationLabel" class="truncate max-w-[90px] sm:max-w-[150px]">Nashville, TN</span>
           </button>
 
-          <button id="simulateBtn" type="button" class="btn-primary px-2.5 sm:px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer" title="Inject new market listings and test watched alerts immediately">
+          <button id="simulateBtn" type="button" class="btn-primary px-2.5 sm:px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer" title="Inject a new First Dibs drop and test alerts immediately">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
             </svg>
@@ -307,7 +354,7 @@
           <span id="navCountAlerts" class="text-xs px-1.5 py-0.5 rounded-full tabular-nums font-semibold" style="background-color: color-mix(in srgb, var(--error) 16%, transparent); color: var(--error);">0</span>
         </button>
         <button data-tab="tiers" class="tab-btn px-3 py-2 text-xs sm:text-sm cursor-pointer flex items-center gap-1.5">
-          <span>Deal Tiers</span>
+          <span>Tiers &amp; Plans</span>
         </button>
       </nav>
     </div>
@@ -506,6 +553,8 @@
         </label>
       </div>
 
+      <div id="alertsEarlyAccessBanner" class="hidden"></div>
+
       <div id="alertsList" class="space-y-2.5"></div>
 
       <div id="alertsEmpty" class="hidden surface-card p-8 text-center space-y-2.5">
@@ -514,14 +563,41 @@
       </div>
     </section>
 
-    <!-- TAB: DEAL TIERS -->
+    <!-- TAB: TIERS & PLANS -->
     <section id="tab-tiers" class="hidden space-y-5">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 class="text-lg font-bold tracking-tight">Hot Deal Tier Configuration</h2>
-          <p class="text-xs text-[var(--muted-foreground)]">Customize the discount thresholds (vs. typical used market price) that classify every listing and route your alerts.</p>
+      <!-- Membership & First Dibs Comparison -->
+      <div class="surface-card p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold tracking-tight">Membership &amp; First Dibs Priority</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Core GearWatch is free to use. Paid <strong>First Dibs</strong> members receive matching alerts during a priority head-start window before listings unlock publicly.</p>
+          </div>
+          <button id="resetDemoBtn" type="button" class="btn-secondary px-3 py-1.5 text-xs font-medium cursor-pointer self-start sm:self-auto shrink-0">Reset Demo Data</button>
         </div>
-        <button id="resetDemoBtn" type="button" class="btn-secondary px-3 py-1.5 text-xs font-medium cursor-pointer self-start sm:self-auto">Reset Demo Data</button>
+
+        <div id="membershipCards" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+
+        <!-- Configurable Priority Window (Prototype Setting) -->
+        <div class="surface-inset p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <p class="text-xs font-semibold">First Dibs Early-Access Window</p>
+            <p class="text-xs text-[var(--muted-foreground)]">How long paid members get exclusive early notifications before a new drop unlocks for Free users.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <select id="dibsWindowSelect" aria-label="First Dibs window duration" class="control-input px-2.5 py-1.5 text-xs font-medium cursor-pointer">
+              <option value="5">5 min head start</option>
+              <option value="15">15 min head start</option>
+              <option value="30">30 min head start</option>
+              <option value="60">60 min head start</option>
+            </select>
+            <button id="fastForwardBtn" type="button" class="btn-secondary px-2.5 py-1.5 text-xs font-medium cursor-pointer" title="Expire all active First Dibs timers so you can see public unlock alerts fire">Unlock Active Drops Now</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-1">
+        <h3 class="text-base font-bold tracking-tight">Hot Deal Tier Configuration</h3>
+        <p class="text-xs text-[var(--muted-foreground)]">Customize the discount thresholds (vs. typical used market price) that classify every listing and route your alerts.</p>
       </div>
 
       <div id="tiersGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
@@ -530,7 +606,7 @@
       <div class="surface-card p-4 sm:p-5 space-y-4">
         <div>
           <h3 class="text-sm font-semibold">Alert Delivery Channels (Prototype Preferences)</h3>
-          <p class="text-xs text-[var(--muted-foreground)]">Choose how each Hot Deal tier would notify you once wired to push, email, or SMS backends.</p>
+          <p class="text-xs text-[var(--muted-foreground)]">Choose how each Hot Deal tier notifies you. Real-time Push and SMS channels are included in <strong>First Dibs</strong>.</p>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-xs text-left border-collapse">
@@ -538,9 +614,9 @@
               <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                 <th class="py-2 pr-3 font-semibold">Tier</th>
                 <th class="py-2 px-3 font-semibold">In-App Inbox</th>
-                <th class="py-2 px-3 font-semibold">Instant Push</th>
+                <th class="py-2 px-3 font-semibold">Instant Push <span class="dibs-badge-active px-1.5 py-0.5 rounded-full font-semibold ml-1">Pro</span></th>
                 <th class="py-2 px-3 font-semibold">Email Digest</th>
-                <th class="py-2 px-3 font-semibold">SMS Text</th>
+                <th class="py-2 px-3 font-semibold">SMS Text <span class="dibs-badge-active px-1.5 py-0.5 rounded-full font-semibold ml-1">Pro</span></th>
               </tr>
             </thead>
             <tbody id="deliveryMatrixBody" class="divide-y divide-[var(--border)]"></tbody>
@@ -716,7 +792,8 @@
     (function () {
       'use strict';
 
-      const STORAGE_KEY = 'gearwatch_state_v1';
+      const STORAGE_KEY = 'gearwatch_state_v2';
+      const FREE_WATCH_LIMIT = 5;
 
       const CONDITIONS = ['New', 'Mint', 'B-Stock', 'Excellent', 'Very Good', 'Good', 'Fair'];
       const CATEGORIES = ['All', 'Guitars', 'Synths', 'Pedals', 'Amps', 'Studio', 'Drums'];
@@ -1407,10 +1484,22 @@
 
       // --- State Management ---
       function createDefaultState() {
+        const now = Date.now();
+        const seededListings = JSON.parse(JSON.stringify(INITIAL_LISTINGS)).map(l => {
+          if (l.id === 'lst-110') {
+            return { ...l, hoursAgo: 0, isNewDrop: true, listedAt: now - 2 * 60000, firstDibsWindowMin: 15, firstDibsUntil: now + 13 * 60000 };
+          }
+          if (l.id === 'lst-101') {
+            return { ...l, hoursAgo: 0, isNewDrop: true, listedAt: now - 7 * 60000, firstDibsWindowMin: 15, firstDibsUntil: now + 8 * 60000 };
+          }
+          return l;
+        });
         return {
           activeTab: 'discover',
+          plan: 'free', // 'free' | 'pro'
+          firstDibsWindowMin: 15,
           locationId: 'nashville',
-          listings: JSON.parse(JSON.stringify(INITIAL_LISTINGS)),
+          listings: seededListings,
           wishlist: JSON.parse(JSON.stringify(INITIAL_WISHLIST)),
           tiers: JSON.parse(JSON.stringify(DEFAULT_TIERS)),
           alerts: [],
@@ -1439,6 +1528,8 @@
           if (!raw) return null;
           const parsed = JSON.parse(raw);
           if (!parsed || !Array.isArray(parsed.listings) || !Array.isArray(parsed.wishlist)) return null;
+          if (!parsed.plan) parsed.plan = 'free';
+          if (!parsed.firstDibsWindowMin) parsed.firstDibsWindowMin = 15;
           return parsed;
         } catch (e) {
           return null;
@@ -1523,6 +1614,54 @@
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;')
           .replace(/'/g, '&#39;');
+      }
+
+      // --- First Dibs Helpers ---
+      function isPro() {
+        return state.plan === 'pro';
+      }
+
+      function isInFirstDibsWindow(listing) {
+        return !!(listing && listing.firstDibsUntil && listing.firstDibsUntil > Date.now());
+      }
+
+      function isLockedForUser(listing) {
+        return !isPro() && isInFirstDibsWindow(listing);
+      }
+
+      function formatCountdown(untilTs) {
+        const diff = Math.max(0, Math.floor((untilTs - Date.now()) / 1000));
+        const m = Math.floor(diff / 60);
+        const s = diff % 60;
+        if (m >= 60) {
+          const h = Math.floor(m / 60);
+          return `${h}h ${String(m % 60).padStart(2, '0')}m`;
+        }
+        return `${m}m ${String(s).padStart(2, '0')}s`;
+      }
+
+      function setPlan(nextPlan, announce = true) {
+        state.plan = nextPlan === 'pro' ? 'pro' : 'free';
+        saveState();
+        updatePlanSwitchUI();
+        if (announce) {
+          if (state.plan === 'pro') {
+            showToast('Viewing as First Dibs Member', 'Early-access drops & priority alerts unlocked immediately.', 'S');
+          } else {
+            showToast('Viewing as Free Member', 'Fresh drops are held during the First Dibs head-start window.', 'C');
+          }
+        }
+        renderAll();
+      }
+
+      function updatePlanSwitchUI() {
+        document.querySelectorAll('#planSwitch .plan-switch-btn').forEach(btn => {
+          const p = btn.dataset.plan;
+          btn.classList.remove('active-free', 'active-pro');
+          if (p === state.plan) {
+            btn.classList.add(p === 'pro' ? 'active-pro' : 'active-free');
+          }
+        });
       }
 
       // --- Matching Engine (explains WHY matched or WHY missed!) ---
@@ -1637,6 +1776,8 @@
               distance: evalRes.dist,
               platform: listing.platform,
               reasons: evalRes.reasons,
+              firstDibsUntil: listing.firstDibsUntil || null,
+              firstDibsWindowMin: listing.firstDibsWindowMin || null,
               read: false,
               createdAt: Date.now()
             };
@@ -1652,12 +1793,23 @@
         if (showToasts && newlyFired.length > 0) {
           const top = newlyFired.slice(0, 2);
           top.forEach(a => {
-            showToast(
-              `${a.tier}-Tier · ${state.tiers[a.tier].name}: ${a.listingTitle}`,
-              `${fmtMoney(a.total)} w/ ship · ${a.condition} · ${a.distance} mi away`,
-              a.tier,
-              () => { switchTab('alerts'); }
-            );
+            const held = !isPro() && a.firstDibsUntil && a.firstDibsUntil > Date.now();
+            if (held) {
+              showToast(
+                `First Dibs Queued (${a.tier}-Tier): ${a.listingTitle}`,
+                `Early-access members alerted now · public in ${formatCountdown(a.firstDibsUntil)}`,
+                a.tier,
+                () => { switchTab('alerts'); }
+              );
+            } else {
+              const prefix = (isPro() && a.firstDibsUntil && a.firstDibsUntil > Date.now()) ? 'FIRST DIBS · ' : '';
+              showToast(
+                `${prefix}${a.tier}-Tier · ${state.tiers[a.tier].name}: ${a.listingTitle}`,
+                `${fmtMoney(a.total)} w/ ship · ${a.condition} · ${a.distance} mi away`,
+                a.tier,
+                () => { switchTab('alerts'); }
+              );
+            }
           });
           if (newlyFired.length > 2) {
             showToast(`+${newlyFired.length - 2} more deal alerts triggered`, 'Open Alerts tab to inspect every match.', 'B', () => switchTab('alerts'));
@@ -1821,6 +1973,7 @@
           alertBadge.style.color = 'var(--error)';
         }
         document.getElementById('locationLabel').textContent = getLocation().label;
+        updatePlanSwitchUI();
       }
 
       // --- Render Discover ---
@@ -1952,6 +2105,9 @@
             (w.productId && w.productId === l.productId) ||
             w.title.toLowerCase() === l.title.toLowerCase()
           );
+          const inWindow = isInFirstDibsWindow(l);
+          const locked = !isPro() && inWindow;
+
           const discountStr = l.discountPct > 0
             ? `<span class="text-xs font-semibold tabular-nums" style="color: var(--success);">-${l.discountPct}% vs avg</span>`
             : l.discountPct < 0
@@ -1968,6 +2124,12 @@
           const tierClass = l.tier === 'C' ? 'tier-badge-none' : `tier-badge-${l.tier}`;
           const tierText = l.tier === 'S' ? 'S · Grail' : l.tier === 'A' ? 'A · Hot' : l.tier === 'B' ? 'B · Fair' : 'Market';
 
+          const dibsCornerPill = inWindow
+            ? (locked
+              ? `<span class="dibs-badge-locked absolute bottom-2 left-2.5 text-xs font-semibold px-2 py-0.5 rounded-full tabular-nums">🔒 Public in <span data-countdown="${l.firstDibsUntil}">${formatCountdown(l.firstDibsUntil)}</span></span>`
+              : `<span class="dibs-badge-active absolute bottom-2 left-2.5 text-xs font-bold px-2 py-0.5 rounded-full tabular-nums">⚡ FIRST DIBS · <span data-countdown="${l.firstDibsUntil}">${formatCountdown(l.firstDibsUntil)}</span> lead</span>`)
+            : (l.isNewDrop ? `<span class="absolute bottom-2 left-2.5 text-xs font-bold px-2 py-0.5 rounded-full" style="background-color: var(--primary); color: var(--primary-foreground);">NEW DROP</span>` : '');
+
           return `
             <article class="surface-card gear-card overflow-hidden flex flex-col cursor-pointer" data-open-listing="${l.id}">
               <div class="relative">
@@ -1976,7 +2138,7 @@
                   <span class="${tierClass} text-xs font-bold px-2 py-0.5 rounded-full backdrop-blur-sm">${tierText}</span>
                 </div>
                 <span class="absolute top-2.5 right-2.5 text-xs font-medium px-2 py-0.5 rounded-full border border-[var(--border)]" style="background-color: color-mix(in srgb, var(--background) 88%, transparent);">${escapeHtml(l.condition)}</span>
-                ${l.isNewDrop ? `<span class="absolute bottom-2 left-2.5 text-xs font-bold px-2 py-0.5 rounded-full" style="background-color: var(--primary); color: var(--primary-foreground);">NEW DROP</span>` : ''}
+                ${dibsCornerPill}
               </div>
 
               <div class="p-3.5 flex-1 flex flex-col gap-2.5">
@@ -1989,13 +2151,13 @@
 
                 <!-- Dual Price Breakdown (Before & After Shipping) -->
                 <div class="surface-inset px-2.5 py-2 flex items-baseline justify-between gap-2">
-                  <div>
+                  <div class="${locked ? 'dibs-masked' : ''}">
                     <div class="flex items-baseline gap-1.5">
-                      <span class="text-base font-bold tabular-nums">${fmtMoney(l.total)}</span>
+                      <span class="text-base font-bold tabular-nums">${locked ? '$•••' : fmtMoney(l.total)}</span>
                       <span class="text-xs text-[var(--muted-foreground)]">${l.shippingType === 'local_only' ? 'pickup' : 'total'}</span>
                     </div>
                     <div class="text-xs text-[var(--muted-foreground)] tabular-nums">
-                      ${fmtMoney(l.price)} item · ${shipLine}
+                      ${locked ? 'Early-access price hidden' : `${fmtMoney(l.price)} item · ${shipLine}`}
                     </div>
                   </div>
                   <div class="text-right shrink-0">
@@ -2006,24 +2168,26 @@
 
                 <!-- Location & Platform -->
                 <div class="flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
-                  <span class="flex items-center gap-1 truncate" style="${distHighlight}">
+                  <span class="flex items-center gap-1 truncate ${locked ? 'dibs-masked' : ''}" style="${locked ? '' : distHighlight}">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
                       <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
                     </svg>
-                    <span class="tabular-nums">${l.dist} mi · ${escapeHtml(l.city)}, ${escapeHtml(l.state)}</span>
+                    <span class="tabular-nums">${locked ? '•• mi · City hidden' : `${l.dist} mi · ${escapeHtml(l.city)}, ${escapeHtml(l.state)}`}</span>
                   </span>
-                  <span class="shrink-0">${escapeHtml(formatAge(l.hoursAgo))}</span>
+                  <span class="shrink-0">${inWindow ? 'Just listed' : escapeHtml(formatAge(l.hoursAgo))}</span>
                 </div>
 
                 <!-- Card Footer Actions -->
                 <div class="mt-auto pt-2 border-t border-[var(--border)] flex items-center justify-between gap-2">
-                  <span class="text-xs text-[var(--muted-foreground)] truncate">${escapeHtml(l.platform)}</span>
-                  <button type="button" data-wish-from-listing="${l.id}" class="${savedWish ? 'btn-secondary' : 'btn-primary'} px-2.5 py-1 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="${savedWish ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
-                    </svg>
-                    <span>${savedWish ? (savedWish.watched ? 'Watching' : 'Wishlisted') : 'Wishlist'}</span>
-                  </button>
+                  <span class="text-xs text-[var(--muted-foreground)] truncate">${locked ? 'First Dibs Window' : escapeHtml(l.platform)}</span>
+                  ${locked
+                    ? `<button type="button" data-switch-plan="pro" class="dibs-badge-active px-2.5 py-1 text-xs font-semibold rounded-lg shrink-0 cursor-pointer">Unlock First Dibs</button>`
+                    : `<button type="button" data-wish-from-listing="${l.id}" class="${savedWish ? 'btn-secondary' : 'btn-primary'} px-2.5 py-1 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="${savedWish ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+                        </svg>
+                        <span>${savedWish ? (savedWish.watched ? 'Watching' : 'Wishlisted') : 'Wishlist'}</span>
+                      </button>`}
                 </div>
               </div>
             </article>
@@ -2055,7 +2219,7 @@
 
         statsEl.innerHTML = [
           { label: 'Wishlist Items', val: state.wishlist.length },
-          { label: 'Actively Watched', val: watchedCount },
+          { label: isPro() ? 'Actively Watched (Pro)' : 'Actively Watched (Free)', val: isPro() ? `${watchedCount} / ∞` : `${watchedCount} / ${FREE_WATCH_LIMIT}` },
           { label: 'Live Matches', val: totalMatches },
           { label: 'S-Tier Grail Matches', val: grailMatches }
         ].map(s => `
@@ -2149,18 +2313,24 @@
             ${matched.length > 0 ? `
               <div class="space-y-1.5">
                 <p class="text-xs font-semibold" style="color: var(--success);">✓ Matched Listings (${matched.length})</p>
-                ${matched.map(({ listing, eval: ev }) => `
+                ${matched.map(({ listing, eval: ev }) => {
+                  const inW = isInFirstDibsWindow(listing);
+                  const lck = !isPro() && inW;
+                  return `
                   <div class="p-2.5 rounded-lg border border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer" style="background-color: var(--card);" data-open-listing="${listing.id}">
                     <div class="min-w-0">
                       <div class="flex flex-wrap items-center gap-1.5">
                         <span class="tier-badge-${ev.tier} text-xs font-bold px-1.5 py-0.5 rounded-full">${ev.tier}</span>
-                        <span class="text-xs font-semibold">${escapeHtml(listing.condition)} · ${fmtMoney(listing.price)} ${listing.shippingType === 'local_only' ? '(pickup)' : `+ ${fmtMoney(listing.shipping)} ship`} = <strong>${fmtMoney(ev.total)}</strong></span>
+                        ${lck
+                          ? `<span class="dibs-badge-locked text-xs font-semibold px-1.5 py-0.5 rounded-full tabular-nums">🔒 First Dibs · Public in <span data-countdown="${listing.firstDibsUntil}">${formatCountdown(listing.firstDibsUntil)}</span></span>`
+                          : (inW ? `<span class="dibs-badge-active text-xs font-bold px-1.5 py-0.5 rounded-full tabular-nums">⚡ FIRST DIBS · <span data-countdown="${listing.firstDibsUntil}">${formatCountdown(listing.firstDibsUntil)}</span> lead</span>` : '')}
+                        <span class="text-xs font-semibold ${lck ? 'dibs-masked' : ''}">${lck ? '$••• total (hidden)' : `${escapeHtml(listing.condition)} · ${fmtMoney(listing.price)} ${listing.shippingType === 'local_only' ? '(pickup)' : `+ ${fmtMoney(listing.shipping)} ship`} = <strong>${fmtMoney(ev.total)}</strong>`}</span>
                       </div>
-                      <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${escapeHtml(ev.reasons.join(' · '))}</p>
+                      <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${lck ? 'Matches your watch rules — switch to First Dibs to view details early.' : escapeHtml(ev.reasons.join(' · '))}</p>
                     </div>
-                    <span class="text-xs font-medium shrink-0" style="color: var(--link, var(--primary));">View →</span>
+                    <span class="text-xs font-medium shrink-0" style="color: var(--link, var(--primary));">${lck ? 'Preview →' : 'View →'}</span>
                   </div>
-                `).join('')}
+                `; }).join('')}
               </div>
             ` : ''}
 
@@ -2192,6 +2362,33 @@
         }).join('');
         document.getElementById('alertsUnreadOnly').checked = state.alertFilter.unreadOnly;
 
+        const now = Date.now();
+        const heldCount = state.alerts.filter(a => a.firstDibsUntil && a.firstDibsUntil > now).length;
+        const banner = document.getElementById('alertsEarlyAccessBanner');
+        if (heldCount > 0 && !isPro()) {
+          banner.classList.remove('hidden');
+          banner.className = 'surface-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5';
+          banner.style.borderColor = 'color-mix(in srgb, var(--warning) 45%, var(--border))';
+          banner.style.backgroundColor = 'color-mix(in srgb, var(--warning) 8%, var(--card))';
+          banner.innerHTML = `
+            <div class="text-xs">
+              <p class="font-semibold">⚡ ${heldCount} fresh alert${heldCount === 1 ? ' is' : 's are'} in the First Dibs priority window</p>
+              <p class="text-[var(--muted-foreground)] mt-0.5">Paid First Dibs members see price, seller &amp; distance immediately during the ${state.firstDibsWindowMin}-minute head start before alerts go public.</p>
+            </div>
+            <button type="button" data-switch-plan="pro" class="dibs-badge-active px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 cursor-pointer self-start sm:self-auto">Preview First Dibs</button>
+          `;
+        } else if (heldCount > 0 && isPro()) {
+          banner.classList.remove('hidden');
+          banner.className = 'surface-card p-3 flex flex-wrap items-center justify-between gap-2 text-xs';
+          banner.style.borderColor = 'color-mix(in srgb, var(--warning) 40%, var(--border))';
+          banner.innerHTML = `
+            <span>⚡ <strong>First Dibs Active:</strong> You have early access to <strong>${heldCount}</strong> fresh alert${heldCount === 1 ? '' : 's'} before Free users.</span>
+            <button type="button" data-switch-plan="free" class="btn-ghost px-2 py-1 text-xs cursor-pointer">Compare Free View</button>
+          `;
+        } else {
+          banner.classList.add('hidden');
+        }
+
         const items = state.alerts.filter(a => {
           if (state.alertFilter.tier !== 'ALL' && a.tier !== state.alertFilter.tier) return false;
           if (state.alertFilter.unreadOnly && a.read) return false;
@@ -2209,12 +2406,18 @@
 
         listEl.innerHTML = items.map(a => {
           const tierObj = state.tiers[a.tier] || state.tiers.C;
+          const inWindow = !!(a.firstDibsUntil && a.firstDibsUntil > now);
+          const locked = !isPro() && inWindow;
+
           return `
-            <article class="surface-card p-3.5 sm:p-4 flex flex-col sm:flex-row gap-3 justify-between ${a.read ? 'opacity-80' : ''}" style="${!a.read ? 'box-shadow: inset 3px 0 0 var(--primary);' : ''}">
+            <article class="surface-card p-3.5 sm:p-4 flex flex-col sm:flex-row gap-3 justify-between ${a.read ? 'opacity-80' : ''}" style="${!a.read ? `box-shadow: inset 3px 0 0 ${inWindow ? 'var(--warning)' : 'var(--primary)'};` : ''}">
               <div class="min-w-0 space-y-1.5 flex-1">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  ${!a.read ? `<span class="w-2 h-2 rounded-full shrink-0" style="background-color: var(--primary);" aria-label="Unread"></span>` : ''}
+                  ${!a.read ? `<span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${inWindow ? 'var(--warning)' : 'var(--primary)'};" aria-label="Unread"></span>` : ''}
                   <span class="tier-badge-${escapeHtml(a.tier)} text-xs font-bold px-2 py-0.5 rounded-full">${escapeHtml(a.tier)}-Tier · ${escapeHtml(tierObj.name)}</span>
+                  ${locked
+                    ? `<span class="dibs-badge-locked text-xs font-semibold px-2 py-0.5 rounded-full tabular-nums">🔒 Queued · Public in <span data-countdown="${a.firstDibsUntil}">${formatCountdown(a.firstDibsUntil)}</span></span>`
+                    : (inWindow ? `<span class="dibs-badge-active text-xs font-bold px-2 py-0.5 rounded-full tabular-nums">⚡ FIRST DIBS · <span data-countdown="${a.firstDibsUntil}">${formatCountdown(a.firstDibsUntil)}</span> lead</span>` : '')}
                   <span class="text-xs font-semibold tabular-nums" style="color: ${a.discountPct > 0 ? 'var(--success)' : 'var(--muted-foreground)'};">${a.discountPct > 0 ? `-${a.discountPct}% vs avg` : 'Market price'}</span>
                   <span class="text-xs text-[var(--muted-foreground)]">· Watch: ${escapeHtml(a.wishTitle)}</span>
                 </div>
@@ -2224,17 +2427,20 @@
                   <span class="text-xs text-[var(--muted-foreground)]">${escapeHtml(a.variant || '')}</span>
                 </div>
 
-                <p class="text-xs tabular-nums">
-                  <strong>${fmtMoney(a.total)}</strong> total
-                  <span class="text-[var(--muted-foreground)]">(${fmtMoney(a.price)} item · ${a.shippingType === 'local_only' ? 'local pickup' : a.shipping === 0 ? 'free ship' : `+${fmtMoney(a.shipping)} ship`})</span>
-                  · ${escapeHtml(a.condition)} · ${a.distance} mi (${escapeHtml(a.city)}, ${escapeHtml(a.state)}) · ${escapeHtml(a.platform)}
-                </p>
-
-                <p class="text-xs text-[var(--muted-foreground)]">${escapeHtml((a.reasons || []).join(' · '))}</p>
+                ${locked
+                  ? `<p class="text-xs text-[var(--muted-foreground)]"><span class="dibs-masked font-semibold">$••• total · Seller &amp; distance hidden</span> · Matching deal found! Unlocks automatically when the First Dibs window ends.</p>`
+                  : `<p class="text-xs tabular-nums">
+                      <strong>${fmtMoney(a.total)}</strong> total
+                      <span class="text-[var(--muted-foreground)]">(${fmtMoney(a.price)} item · ${a.shippingType === 'local_only' ? 'local pickup' : a.shipping === 0 ? 'free ship' : `+${fmtMoney(a.shipping)} ship`})</span>
+                      · ${escapeHtml(a.condition)} · ${a.distance} mi (${escapeHtml(a.city)}, ${escapeHtml(a.state)}) · ${escapeHtml(a.platform)}
+                    </p>
+                    <p class="text-xs text-[var(--muted-foreground)]">${escapeHtml((a.reasons || []).join(' · '))}</p>`}
               </div>
 
               <div class="flex sm:flex-col items-center sm:items-end justify-end gap-1.5 shrink-0">
-                <button type="button" data-open-listing="${a.listingId}" data-mark-alert-read="${a.id}" class="btn-primary px-3 py-1.5 text-xs font-semibold cursor-pointer">Inspect Deal</button>
+                ${locked
+                  ? `<button type="button" data-switch-plan="pro" class="dibs-badge-active px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Unlock Now</button>`
+                  : `<button type="button" data-open-listing="${a.listingId}" data-mark-alert-read="${a.id}" class="btn-primary px-3 py-1.5 text-xs font-semibold cursor-pointer">Inspect Deal</button>`}
                 <div class="flex items-center gap-1">
                   <button type="button" data-toggle-alert-read="${a.id}" class="btn-ghost px-2 py-1 text-xs cursor-pointer">${a.read ? 'Mark unread' : 'Mark read'}</button>
                   <button type="button" data-dismiss-alert="${a.id}" class="btn-ghost px-2 py-1 text-xs cursor-pointer" title="Dismiss">Dismiss</button>
@@ -2245,8 +2451,58 @@
         }).join('');
       }
 
-      // --- Render Deal Tiers ---
+      // --- Render Deal Tiers & Plans ---
       function renderTiers() {
+        const freeActive = !isPro();
+        const activeDrops = state.listings.filter(isInFirstDibsWindow).length;
+        document.getElementById('membershipCards').innerHTML = `
+          <div class="p-4 rounded-xl border flex flex-col gap-3" style="${freeActive ? 'border-color: var(--primary); background-color: color-mix(in srgb, var(--primary) 5%, var(--background));' : 'border-color: var(--border); background-color: var(--background);'}">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold">Free Member</h3>
+                <p class="text-xs text-[var(--muted-foreground)]">Full search, wishlist &amp; standard alerts — always free.</p>
+              </div>
+              <span class="text-sm font-bold tabular-nums">$0</span>
+            </div>
+            <ul class="text-xs space-y-1.5 text-[var(--muted-foreground)]">
+              <li>✓ Search &amp; filter by condition, pre/post-shipping price &amp; seller radius</li>
+              <li>✓ Up to ${FREE_WATCH_LIMIT} actively watched wishlist items</li>
+              <li>✓ S / A / B / C Hot Deal tier tagging &amp; in-app alerts</li>
+              <li>✓ Standard alerts unlock after the ${state.firstDibsWindowMin}-min First Dibs window</li>
+            </ul>
+            <div class="mt-auto pt-2">
+              <button type="button" data-switch-plan="free" class="${freeActive ? 'btn-secondary opacity-85' : 'btn-secondary'} w-full py-2 text-xs font-semibold cursor-pointer">${freeActive ? 'Currently Previewing Free' : 'Preview Free Experience'}</button>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl border flex flex-col gap-3" style="${!freeActive ? 'border-color: color-mix(in srgb, var(--warning) 65%, var(--border)); background-color: color-mix(in srgb, var(--warning) 7%, var(--background));' : 'border-color: var(--border); background-color: var(--background);'}">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <h3 class="text-sm font-bold">First Dibs</h3>
+                  <span class="dibs-badge-active text-xs font-bold px-2 py-0.5 rounded-full">Paid Tier · Concept</span>
+                </div>
+                <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Priority early-access alerts before listings go public.</p>
+              </div>
+              <span class="text-xs font-semibold text-[var(--muted-foreground)]">TBD / mo</span>
+            </div>
+            <ul class="text-xs space-y-1.5">
+              <li>⚡ <strong>${state.firstDibsWindowMin}-min head start</strong> on every matching drop before Free users</li>
+              <li>⚡ <strong>Instant Push &amp; SMS</strong> alert routing per deal tier</li>
+              <li>✓ <strong>Unlimited</strong> actively watched wishlist items</li>
+              <li class="text-[var(--muted-foreground)]">+ Planned: price-drop history charts &amp; multi-city radius watches</li>
+            </ul>
+            <div class="mt-auto pt-2">
+              <button type="button" data-switch-plan="pro" class="${!freeActive ? 'dibs-badge-active' : 'btn-primary'} w-full py-2 text-xs font-semibold rounded-lg cursor-pointer">${!freeActive ? 'Currently Previewing First Dibs' : 'Preview First Dibs Experience'}</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('dibsWindowSelect').value = String(state.firstDibsWindowMin);
+        const ffBtn = document.getElementById('fastForwardBtn');
+        ffBtn.disabled = activeDrops === 0;
+        ffBtn.classList.toggle('opacity-50', activeDrops === 0);
+        ffBtn.textContent = activeDrops > 0 ? `Unlock ${activeDrops} Active Drop${activeDrops === 1 ? '' : 's'} Now` : 'No Active Drops to Unlock';
+
         const grid = document.getElementById('tiersGrid');
         grid.innerHTML = ['S', 'A', 'B', 'C'].map(code => {
           const t = state.tiers[code];
@@ -2395,30 +2651,62 @@
         const wish = state.wishlist.find(w => w.productId === l.productId || w.title.toLowerCase() === l.title.toLowerCase());
         const tier = computeDealTier(l, wish);
         const ev = wish ? evaluateListingForRule(l, wish) : null;
+        const inWindow = isInFirstDibsWindow(l);
+        const locked = !isPro() && inWindow;
+
+        const windowMin = l.firstDibsWindowMin || state.firstDibsWindowMin || 15;
+        let timelineHtml = '';
+        if (l.firstDibsUntil) {
+          const totalMs = windowMin * 60000;
+          const remainMs = Math.max(0, l.firstDibsUntil - Date.now());
+          const progress = Math.min(100, Math.max(6, Math.round(((totalMs - remainMs) / totalMs) * 100)));
+          timelineHtml = `
+            <div class="surface-inset p-3 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="font-semibold">${inWindow ? (locked ? '🔒 First Dibs Early-Access Window Active' : '⚡ First Dibs Priority Access Active') : '✓ Public Release Complete'}</span>
+                ${inWindow ? `<span class="tabular-nums font-bold" style="color: color-mix(in srgb, var(--warning) 88%, var(--foreground));">Public in <span data-countdown="${l.firstDibsUntil}">${formatCountdown(l.firstDibsUntil)}</span></span>` : `<span class="text-[var(--muted-foreground)]">Available to everyone</span>`}
+              </div>
+              <div class="w-full h-2 rounded-full overflow-hidden" style="background-color: color-mix(in srgb, var(--foreground) 12%, transparent);">
+                <div class="h-full rounded-full transition-all" style="width: ${inWindow ? progress : 100}%; background-color: ${inWindow ? 'var(--warning)' : 'var(--success)'};"></div>
+              </div>
+              <div class="flex justify-between text-xs text-[var(--muted-foreground)]">
+                <span>Listed · First Dibs Sent</span>
+                <span>+${windowMin}m · Public Release</span>
+              </div>
+            </div>
+          `;
+        }
 
         document.getElementById('detailBadges').innerHTML = `
           <span class="tier-badge-${tier} text-xs font-bold px-2 py-0.5 rounded-full">${tierLabel(tier)}</span>
+          ${inWindow
+            ? (locked
+              ? `<span class="dibs-badge-locked text-xs font-semibold px-2 py-0.5 rounded-full">🔒 First Dibs Locked</span>`
+              : `<span class="dibs-badge-active text-xs font-bold px-2 py-0.5 rounded-full">⚡ FIRST DIBS</span>`)
+            : ''}
           <span class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)]">${escapeHtml(l.condition)}</span>
-          <span class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)]">${escapeHtml(l.platform)}</span>
+          <span class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)]">${locked ? 'Platform hidden' : escapeHtml(l.platform)}</span>
         `;
         document.getElementById('detailModalTitle').textContent = l.title;
-        document.getElementById('detailSubtitle').textContent = `${l.variant} · ${l.year || ''} · Listed ${formatAge(l.hoursAgo)}`;
+        document.getElementById('detailSubtitle').textContent = `${l.variant} · ${l.year || ''} · ${inWindow ? 'Just listed' : `Listed ${formatAge(l.hoursAgo)}`}`;
 
         document.getElementById('detailBody').innerHTML = `
           <div class="rounded-xl overflow-hidden border border-[var(--border)]">${renderGearArt(l.category, l.id)}</div>
 
-          <div class="grid grid-cols-3 gap-2.5 text-center">
+          ${timelineHtml}
+
+          <div class="grid grid-cols-3 gap-2.5 text-center ${locked ? 'dibs-masked' : ''}">
             <div class="surface-inset p-2.5">
               <p class="text-xs text-[var(--muted-foreground)]">Before Ship</p>
-              <p class="text-base font-bold tabular-nums">${fmtMoney(l.price)}</p>
+              <p class="text-base font-bold tabular-nums">${locked ? '$•••' : fmtMoney(l.price)}</p>
             </div>
             <div class="surface-inset p-2.5">
               <p class="text-xs text-[var(--muted-foreground)]">Shipping</p>
-              <p class="text-sm font-semibold tabular-nums pt-0.5">${l.shippingType === 'local_only' ? 'Pickup' : l.shipping === 0 ? 'Free' : '+' + fmtMoney(l.shipping)}</p>
+              <p class="text-sm font-semibold tabular-nums pt-0.5">${locked ? '••' : (l.shippingType === 'local_only' ? 'Pickup' : l.shipping === 0 ? 'Free' : '+' + fmtMoney(l.shipping))}</p>
             </div>
             <div class="surface-inset p-2.5" style="border-color: color-mix(in srgb, var(--primary) 40%, var(--border));">
               <p class="text-xs text-[var(--muted-foreground)]">Total Cost</p>
-              <p class="text-base font-bold tabular-nums" style="color: var(--primary);">${fmtMoney(total)}</p>
+              <p class="text-base font-bold tabular-nums" style="color: var(--primary);">${locked ? '$•••' : fmtMoney(total)}</p>
             </div>
           </div>
 
@@ -2429,17 +2717,17 @@
             </div>
             <div class="flex justify-between">
               <span class="text-[var(--muted-foreground)]">Seller Location</span>
-              <span class="tabular-nums font-medium">${escapeHtml(l.city)}, ${escapeHtml(l.state)} · ${dist} mi from ${escapeHtml(getLocation().label)}</span>
+              <span class="tabular-nums font-medium ${locked ? 'dibs-masked' : ''}">${locked ? 'Hidden until public release' : `${escapeHtml(l.city)}, ${escapeHtml(l.state)} · ${dist} mi from ${escapeHtml(getLocation().label)}`}</span>
             </div>
             <div class="flex justify-between">
               <span class="text-[var(--muted-foreground)]">Seller</span>
-              <span class="font-medium">${escapeHtml(l.seller)} (${escapeHtml(l.sellerType)} · ★ ${l.rating})</span>
+              <span class="font-medium ${locked ? 'dibs-masked' : ''}">${locked ? 'Hidden until public release' : `${escapeHtml(l.seller)} (${escapeHtml(l.sellerType)} · ★ ${l.rating})`}</span>
             </div>
           </div>
 
-          <p class="text-xs leading-relaxed">${escapeHtml(l.notes)}</p>
+          <p class="text-xs leading-relaxed ${locked ? 'dibs-masked' : ''}">${locked ? 'Seller description is revealed immediately to First Dibs members and unlocked for everyone once the early-access timer finishes.' : escapeHtml(l.notes)}</p>
 
-          ${ev ? `
+          ${ev && !locked ? `
             <div class="p-3 rounded-lg border border-[var(--border)] text-xs space-y-1" style="background-color: color-mix(in srgb, ${ev.matches ? 'var(--success)' : 'var(--error)'} 8%, var(--card));">
               <p class="font-semibold" style="color: ${ev.matches ? 'var(--success)' : 'var(--error)'};">
                 ${ev.matches ? `✓ Matches your watched rule "${escapeHtml(wish.title)}"` : `✕ Misses your rule "${escapeHtml(wish.title)}"`}
@@ -2449,11 +2737,20 @@
           ` : ''}
 
           <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
-            <button type="button" id="detailWishBtn" class="btn-primary px-4 py-2 text-xs font-semibold cursor-pointer">
+            ${locked ? `<button type="button" id="detailUnlockProBtn" class="dibs-badge-active px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer">Preview First Dibs to Unlock Now</button>` : ''}
+            <button type="button" id="detailWishBtn" class="${locked ? 'btn-secondary' : 'btn-primary'} px-4 py-2 text-xs font-semibold cursor-pointer">
               ${wish ? 'Edit Wishlist Watch Rule' : 'Add to Wishlist & Watch'}
             </button>
           </div>
         `;
+
+        const unlockBtn = document.getElementById('detailUnlockProBtn');
+        if (unlockBtn) {
+          unlockBtn.onclick = () => {
+            setPlan('pro', true);
+            openListingDetail(listingId);
+          };
+        }
 
         document.getElementById('detailWishBtn').onclick = () => {
           document.getElementById('detailModal').classList.add('hidden');
@@ -2500,22 +2797,29 @@
       function simulateDrop() {
         const template = SIMULATED_DROPS[state.dropIndex % SIMULATED_DROPS.length];
         state.dropIndex++;
+        const now = Date.now();
+        const winMin = state.firstDibsWindowMin || 15;
         const newListing = {
           ...JSON.parse(JSON.stringify(template)),
-          id: 'lst-drop-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+          id: 'lst-drop-' + now + '-' + Math.floor(Math.random() * 999),
           seller: template.seller,
           rating: template.rating,
           sellerType: template.sellerType,
           hoursAgo: 0,
-          isNewDrop: true
+          isNewDrop: true,
+          listedAt: now,
+          firstDibsWindowMin: winMin,
+          firstDibsUntil: now + winMin * 60000
         };
         state.listings.unshift(newListing);
         const fired = scanAlerts(true);
         if (fired.length === 0) {
           showToast(
-            `New Listing Added: ${newListing.title}`,
-            `${fmtMoney(getTotalPrice(newListing))} w/ ship · ${newListing.city}, ${newListing.state} (no active watch rule matched)`,
-            'C',
+            isPro() ? `FIRST DIBS Drop: ${newListing.title}` : `New First Dibs Drop: ${newListing.title}`,
+            isPro()
+              ? `${fmtMoney(getTotalPrice(newListing))} w/ ship · ${winMin}m head start before public`
+              : `Early-access window active (${winMin}m) · no active watch rule matched`,
+            isPro() ? 'A' : 'C',
             () => openListingDetail(newListing.id)
           );
         }
@@ -2891,6 +3195,71 @@
         }
       });
 
+      // --- First Dibs Event Wiring ---
+      document.getElementById('planSwitch').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-plan]');
+        if (btn) setPlan(btn.dataset.plan, true);
+      });
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-switch-plan]');
+        if (!btn) return;
+        e.stopPropagation();
+        e.preventDefault();
+        setPlan(btn.dataset.switchPlan, true);
+      }, true);
+      document.getElementById('dibsWindowSelect').addEventListener('change', (e) => {
+        state.firstDibsWindowMin = Number(e.target.value);
+        saveState();
+        renderAll();
+        showToast(`First Dibs window set to ${state.firstDibsWindowMin} min`, 'New simulated drops will use this head-start period.', 'A');
+      });
+      document.getElementById('fastForwardBtn').addEventListener('click', () => {
+        const now = Date.now();
+        let unlocked = 0;
+        state.listings.forEach(l => {
+          if (l.firstDibsUntil && l.firstDibsUntil > now) {
+            l.firstDibsUntil = now - 1000;
+            unlocked++;
+          }
+        });
+        state.alerts.forEach(a => {
+          if (a.firstDibsUntil && a.firstDibsUntil > now) {
+            a.firstDibsUntil = now - 1000;
+          }
+        });
+        saveState();
+        renderAll();
+        showToast(
+          unlocked ? `Unlocked ${unlocked} drop${unlocked === 1 ? '' : 's'} for public view` : 'No active drops waiting',
+          unlocked ? 'Free members can now see full prices, sellers & locations.' : 'Click Simulate Drop to start a fresh First Dibs window.',
+          'B'
+        );
+      });
+
+      // Live 1-second countdown updater (in-place text updates, no DOM thrash)
+      let __hadExpiredThisTick = false;
+      setInterval(() => {
+        const now = Date.now();
+        let expiredAny = false;
+        document.querySelectorAll('[data-countdown]').forEach(el => {
+          const until = Number(el.dataset.countdown);
+          if (!until) return;
+          if (until <= now) {
+            el.textContent = '0m 00s';
+            expiredAny = true;
+          } else {
+            el.textContent = formatCountdown(until);
+          }
+        });
+        if (expiredAny && !__hadExpiredThisTick) {
+          __hadExpiredThisTick = true;
+          saveState();
+          renderAll();
+          showToast('First Dibs window ended', 'Fresh drop is now unlocked publicly for all Free members!', 'B');
+          setTimeout(() => { __hadExpiredThisTick = false; }, 1500);
+        }
+      }, 1000);
+
       // --- Standalone Web Theme Toggle ---
       const THEME_KEY = 'gearwatch_theme';
       function applyTheme(t) {
@@ -2914,6 +3283,7 @@
       if (!window.__expandedWish && state.wishlist.length > 0) {
         window.__expandedWish = state.wishlist[0].id;
       }
+      updatePlanSwitchUI();
       switchTab(state.activeTab || 'discover');
     })();
   </script>
